@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Theme",
+  "type": "object",
+  "required": ["theme_id", "titre", "type_convergence", "signal_ids", "description", "force"],
+  "properties": {
+    "theme_id": {"type": "string"},
+    "titre": {"type": "string"},
+    "type_convergence": {"enum": ["multi_sources", "tech_x_besoin", "reglementation_sans_outil", "tendance_macro"]},
+    "signal_ids": {"type": "array", "items": {"type": "string"}},
+    "description": {"type": "string"},
+    "force": {"type": "integer", "minimum": 0, "maximum": 5}
+  }
+}

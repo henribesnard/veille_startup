@@ -1,0 +1,41 @@
+# Configuration générale des cycles (complétée par les variables d'env, voir .env.example)
+cycles:
+  quotidien:
+    sources: [hn, reddit, producthunt, github_trending, jorf, rss_actu, rss_startups]
+    profondeur: rapide
+  hebdomadaire:
+    sources: all
+    profondeur: complete
+    max_idees_generees: 30
+    max_idees_analysees: 10
+    max_dossiers: 3
+  mensuel:
+    reevaluer_statut: a_surveiller
+    revue_sources: true
+
+grille_notation:
+  poids:
+    probleme: 0.15
+    marche: 0.15
+    paiement: 0.15
+    timing: 0.10
+    concurrence: 0.10
+    faisabilite: 0.10
+    barrieres: 0.10
+    financements: 0.05
+    risques_reglementaires: 0.05   # note inversée
+    adequation_petit_fondateur: 0.05
+  seuils:
+    retenue: 3.5
+    a_surveiller: 2.5
+  regles_eliminatoires:
+    - marche_non_solvable
+    - concurrent_dominant_deja_positionne_fr
+    - activite_illegale
+    - dependance_totale_plateforme
+    - aucune_preuve_du_probleme
+
+qualite:
+  extrait_max_mots: 15
+  age_source_max_mois: 18
+  boucle_fact_check_max: 2

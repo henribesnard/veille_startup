@@ -1,0 +1,229 @@
+# Registre des sources surveillées.
+# methode: rss | api | web_search | mcp
+# frequence: quotidien | hebdomadaire | mensuel
+# agent: veilleur responsable
+sources:
+  # --- 3.1 Besoins exprimés ---
+  - id: hn_ask
+    nom: Hacker News - Ask HN
+    methode: api
+    url: https://hacker-news.firebaseio.com/v0/askstories.json
+    frequence: quotidien
+    agent: veilleur_besoins
+    fetch: veille.sources.hn:fetch_ask
+  - id: hn_show
+    nom: Hacker News - Show HN
+    methode: api
+    url: https://hacker-news.firebaseio.com/v0/showstories.json
+    frequence: quotidien
+    agent: veilleur_besoins
+    fetch: veille.sources.hn:fetch_show
+  - id: reddit_smt
+    nom: Reddit r/SomebodyMakeThis
+    methode: api
+    url: https://www.reddit.com/r/SomebodyMakeThis/hot.json?limit=50
+    frequence: quotidien
+    agent: veilleur_besoins
+    fetch: veille.sources.reddit:fetch_subreddit
+    params: {subreddit: SomebodyMakeThis}
+  - id: reddit_appideas
+    nom: Reddit r/AppIdeas
+    methode: api
+    url: https://www.reddit.com/r/AppIdeas/hot.json?limit=50
+    frequence: quotidien
+    agent: veilleur_besoins
+    fetch: veille.sources.reddit:fetch_subreddit
+    params: {subreddit: AppIdeas}
+  - id: reddit_france
+    nom: Reddit r/france (mégafil tech)
+    methode: api
+    url: https://www.reddit.com/r/france/hot.json?limit=50
+    frequence: quotidien
+    agent: veilleur_besoins
+    fetch: veille.sources.reddit:fetch_subreddit
+    params: {subreddit: france}
+  - id: producthunt
+    nom: Product Hunt (lancements du jour)
+    methode: api
+    url: https://api.producthunt.com/v2/api/graphql
+    frequence: quotidien
+    agent: veilleur_besoins
+    fetch: veille.sources.producthunt:fetch
+  - id: github_issues
+    nom: GitHub - issues les plus demandées
+    methode: api
+    url: https://api.github.com/search/issues?q=type:issue+sort:reactions-desc
+    frequence: quotidien
+    agent: veilleur_besoins
+    fetch: veille.sources.github:fetch_hot_issues
+  # --- 3.2 Startups & marché ---
+  - id: rss_sifted
+    nom: Sifted (startups européennes)
+    methode: rss
+    url: https://sifted.eu/feed/
+    frequence: quotidien
+    agent: veilleur_startups
+  - id: rss_maddyness
+    nom: Maddyness
+    methode: rss
+    url: https://www.maddyness.com/feed/
+    frequence: quotidien
+    agent: veilleur_startups
+  - id: rss_frenchweb
+    nom: FrenchWeb
+    methode: rss
+    url: https://www.frenchweb.fr/feed/
+    frequence: quotidien
+    agent: veilleur_startups
+  - id: rss_eu_startups
+    nom: EU-Startups
+    methode: rss
+    url: https://www.eu-startups.com/feed/
+    frequence: hebdomadaire
+    agent: veilleur_startups
+  - id: yc_rfs
+    nom: YC Requests for Startups
+    methode: web_search
+    url: https://www.ycombinator.com/rfs
+    frequence: hebdomadaire
+    agent: veilleur_startups
+  - id: exploding_topics
+    nom: Exploding Topics (FR)
+    methode: web_search
+    url: https://explodingtopics.com/france
+    frequence: hebdomadaire
+    agent: veilleur_startups
+  # --- 3.3 Recherche & frontières ---
+  - id: arxiv_ai
+    nom: arXiv cs.AI / cs.LG
+    methode: api
+    url: http://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&max_results=40
+    frequence: hebdomadaire
+    agent: veilleur_recherche
+    fetch: veille.sources.arxiv:fetch
+  - id: openalex
+    nom: OpenAlex (papers récents, mots-clés frontier)
+    methode: api
+    url: https://api.openalex.org/works?filter=publication_year:2025,default.search:limitations%20future%20work&per-page=25
+    frequence: hebdomadaire
+    agent: veilleur_recherche
+    fetch: veille.sources.openalex:fetch
+  - id: semantic_scholar
+    nom: Semantic Scholar
+    methode: api
+    url: https://api.semanticscholar.org/graph/v1/paper/search?query=open+problems+large+language+models&fields=title,abstract,year&limit=20
+    frequence: hebdomadaire
+    agent: veilleur_recherche
+    fetch: veille.sources.semantic_scholar:fetch
+  - id: hal
+    nom: HAL archive ouverte
+    methode: api
+    url: https://api.archives-ouvertes.fr/search/?q=*:*&fl=title_s,abstract_s,submittedDate_s&rows=30&sort=submittedDate_s desc
+    frequence: hebdomadaire
+    agent: veilleur_recherche
+    fetch: veille.sources.hal:fetch
+  - id: rss_mit_tr
+    nom: MIT Technology Review - Breakthrough Technologies
+    methode: rss
+    url: https://www.technologyreview.com/feed/
+    frequence: mensuel
+    agent: veilleur_recherche
+  # --- 3.4 Tech émergente & open source ---
+  - id: github_trending
+    nom: GitHub trending
+    methode: api
+    url: https://api.github.com/search/repositories?q=created:>7days+sort:stars&per_page=30
+    frequence: quotidien
+    agent: veilleur_tech
+    fetch: veille.sources.github:fetch_trending
+  - id: hf_papers
+    nom: Hugging Face Papers
+    methode: api
+    url: https://huggingface.co/api/papers?limit=30
+    frequence: quotidien
+    agent: veilleur_tech
+    fetch: veille.sources.huggingface:fetch_papers
+  # --- 3.5 Financements publics ---
+  - id: bpifrance_aap
+    nom: Bpifrance - appels à projets
+    methode: web_search
+    url: https://www.bpifrance.fr/nos-solutions/financements/appels-a-projets
+    frequence: hebdomadaire
+    agent: veilleur_financements
+  - id: eic_challenges
+    nom: EIC Accelerator / Pathfinder challenges
+    methode: api
+    url: https://eic.ec.europa.eu/funding-tenders/opportunities
+    frequence: hebdomadaire
+    agent: veilleur_financements
+    fetch: veille.sources.cordis:fetch_eic
+  - id: cordis
+    nom: CORDIS - projets financés récents
+    methode: api
+    url: https://cordis.europa.eu/api/projects?locale=fr
+    frequence: mensuel
+    agent: veilleur_financements
+    fetch: veille.sources.cordis:fetch
+  - id: france2030
+    nom: France 2030 - appels à projets
+    methode: web_search
+    url: https://www.info.gouv.fr/france-2030
+    frequence: hebdomadaire
+    agent: veilleur_financements
+  - id: ted_marches
+    nom: TED - marchés publics UE
+    methode: api
+    url: https://ted.europa.eu/api/notices
+    frequence: hebdomadaire
+    agent: veilleur_financements
+    fetch: veille.sources.ted:fetch
+  # --- 3.6 Réglementation ---
+  - id: jorf
+    nom: JORF - Journal officiel (lois/décrets du jour)
+    methode: api
+    url: https://www.legifrance.gouv.fr/jorf/jo?dateSelection=jour
+    frequence: quotidien
+    agent: veilleur_reglementation
+    fetch: veille.sources.legifrance:fetch_jorf
+  - id: eurlex
+    nom: EUR-Lex - actes récents UE
+    methode: api
+    url: https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX:recent
+    frequence: hebdomadaire
+    agent: veilleur_reglementation
+    fetch: veille.sources.eurlex:fetch_recent
+  - id: cnil
+    nom: CNIL - décisions et recommandations récentes
+    methode: rss
+    url: https://www.cnil.fr/fr/rss.xml
+    frequence: hebdomadaire
+    agent: veilleur_reglementation
+  # --- 3.7 Données socio-éco ---
+  - id: insee
+    nom: INSEE - conjoncture et démographie
+    methode: api
+    url: https://api.insee.fr/api/v1
+    frequence: mensuel
+    agent: veilleur_societe
+    fetch: veille.sources.insee:fetch
+  - id: datagouv
+    nom: data.gouv.fr - nouveaux jeux de données
+    methode: api
+    url: https://www.data.gouv.fr/api/1/datasets/?sort=-created
+    frequence: hebdomadaire
+    agent: veilleur_societe
+    fetch: veille.sources.datagouv:fetch
+  - id: eurostat
+    nom: Eurostat - indicateurs
+    methode: api
+    url: https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nama_10_gdp?format=JSON
+    frequence: mensuel
+    agent: veilleur_societe
+    fetch: veille.sources.eurostat:fetch
+  # --- 3.8 Actu générale ---
+  - id: rss_actu
+    nom: Flux actu général (AFP via web_search_premium en complément)
+    methode: rss
+    url: https://www.lemonde.fr/rss/continu.xml
+    frequence: quotidien
+    agent: veilleur_startups

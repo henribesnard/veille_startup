@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Signal",
+  "type": "object",
+  "required": ["signal_id", "source", "date_publication", "type", "resume", "secteurs", "pertinence_france", "force_signal"],
+  "properties": {
+    "signal_id": {"type": "string"},
+    "source": {"type": "string"},
+    "url": {"type": "string", "format": "uri"},
+    "date_publication": {"type": "string", "format": "date-time"},
+    "type": {"enum": ["douleur", "tendance", "frontiere_tech", "reglementation", "financement", "donnee_macro", "lancement", "echec"]},
+    "resume": {"type": "string"},
+    "extrait_cle": {"type": "string", "maxLength": 200},
+    "secteurs": {"type": "array", "items": {"type": "string"}},
+    "pertinence_france": {"type": "integer", "minimum": 0, "maximum": 5},
+    "force_signal": {"type": "integer", "minimum": 0, "maximum": 5}
+  }
+}

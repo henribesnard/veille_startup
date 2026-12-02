@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "veille-hn": {
+      "command": "python",
+      "args": ["-m", "veille.tools.mcp.hn_mcp"],
+      "cwd": "/chemin/vers/veille_startup"
+    },
+    "veille-recherche": {
+      "command": "python",
+      "args": ["-m", "veille.tools.mcp.arxiv_mcp"],
+      "cwd": "/chemin/vers/veille_startup"
+    },
+    "veille-github-rss": {
+      "command": "python",
+      "args": ["-m", "veille.tools.mcp.github_mcp"],
+      "cwd": "/chemin/vers/veille_startup"
+    },
+    "veille-data-publics": {
+      "command": "python",
+      "args": ["-m", "veille.tools.mcp.data_publics_mcp"],
+      "cwd": "/chemin/vers/veille_startup"
+    }
+  }
+}
