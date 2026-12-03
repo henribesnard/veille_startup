@@ -24,3 +24,14 @@ def test_workflow_name_dans_definition():
         vc.VeilleStartupCycle, "__workflow__", None)
     src = Path(vc.__file__).read_text(encoding="utf-8")
     assert 'name="veille-startup-cycle"' in src
+
+
+def test_activities_timeouts_suffisants():
+    """Le d\u00e9faut SDK start_to_close_timeout=300s annulait le cycle hebdo (>15 min) :
+    les activit\u00e9s longues doivent d\u00e9clarer un timeout explicite plus grand."""
+    import worker.workflows.veille_cycle as vc
+    src = Path(vc.__file__).read_text(encoding="utf-8")
+    assert 'name="cycle-complet", start_to_close_timeout=datetime.timedelta(hours=2)' in src
+    assert 'name="cycle-mensuel", start_to_close_timeout=datetime.timedelta(hours=3)' in src
+    assert 'name="veille-quotidienne", start_to_close_timeout=datetime.timedelta(minutes=45)' in src
+    assert 'name="envoi-rapport-gmail", start_to_close_timeout=datetime.timedelta(minutes=60)' in src
