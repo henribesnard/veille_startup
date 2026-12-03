@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     veille_llm_mode: str = Field(default="agents", description="agents | chat | stub")
 
     database_url: str = "sqlite:///./veille.db"
+    studio_library_id: str = ""  # si renseigné, mémoire 100 % Studio (document_library)
     embedding_dim: int = 1024
 
     model_analyse: str = "mistral-large-4"

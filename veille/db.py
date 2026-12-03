@@ -196,3 +196,17 @@ def trouver_similaires(session: Session, vec: list[float], seuil: float = 0.85, 
                 out.append((row.idee_id, sim))
     out.sort(key=lambda x: x[1], reverse=True)
     return out[:top]
+
+
+def use_studio_memory() -> bool:
+    """True si la mémoire doit passer par la document_library Studio (pas de DATABASE_URL externe)."""
+    url = get_settings().database_url
+    return (not url) or url == "studio" or get_settings().studio_library_id != ""
+
+
+def get_memory():
+    """Mémoire : StudioMemory (100 % Studio) ou la couche SQL (Postgres/SQLite)."""
+    if use_studio_memory():
+        from .studio_memory import StudioMemory
+        return StudioMemory()
+    return None  # la couche SQL reste le backend par défaut

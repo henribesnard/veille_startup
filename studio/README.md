@@ -54,3 +54,30 @@ Le slot `connector("Gmail")` est déclaré dans
 récupère un `ToolCallClient` injecté et appelle `gmail.send` (repli `gmail.compose`).
 Dans Studio : Connectors → vérifier que **Gmail** est connecté au compte voulu, et
 pré-autoriser l'envoi ("Always allow" pour les tâches planifiées).
+
+## 100 % Studio, sans DATABASE_URL (mémoire dans la document_library)
+
+Oui, c'est possible : pose `DATABASE_URL=studio` (ou laisse vide) dans les secrets Studio.
+La mémoire passe alors par la **document_library du workspace** (bibliothèque
+« veille-startup-memoire », créée automatiquement) :
+
+- signaux, idées, verdicts, coûts, envois = documents JSON dans la bibliothèque ;
+- dédup vectorielle des idées via `mistral-embed` (embeddings stockés dans le document,
+  cosinus calculé côté worker) — plus besoin de pgvector ;
+- cadence des envois (dernier envoi réussi) = document d'état dans la même bibliothèque.
+
+Aucun secret supplémentaire : la clé du workspace Studio suffit. (Le SQL/Postgres reste
+utile uniquement si tu veux requêter l'historique en SQL ou héberger toi-même.)
+
+## À quoi servent les tokens d'API externes (optionnels)
+
+| Token | Pourquoi | Sans le token |
+|---|---|---|
+| `REDDIT_CLIENT_ID/SECRET` | Reddit bloque les appels anonymes (403) ; OAuth requis pour l'API officielle | les 3 sources Reddit renvoient 0 item (veille couverte en partie par HN + web_search) |
+| `GITHUB_TOKEN` | relève la limite de l'API search GitHub (10 req/min → 60/min avec token) | trending/issues GitHub peuvent renvoyer vide par rate-limit |
+| `PISTE_CLIENT_ID/SECRET` | API officielle Légifrance/JORF (OAuth client credentials, api.gouv.fr) | repli sur le flux RSS JORF |
+| `PRODUCTHUNT_TOKEN` | API GraphQL v2 Product Hunt | lancements PH non récupérés (couvert par HN Show HN + RSS) |
+| `INSEE_TOKEN` | portail-api.insee.fr (Sirene v3) pour les quotas plus élevés | compte Sirene public suffisant pour les agrégats |
+
+Aucun n'est obligatoire : les sources concernées sont simplement vides et journalisées
+(`check-sources`), le reste du pipeline tourne normalement.
