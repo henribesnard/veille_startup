@@ -20,7 +20,7 @@ from mistralai.workflows.plugins.mistralai.connectors import ToolCallClient, con
 
 # Slot connecteur : le nom doit correspondre au connecteur enregistré dans Studio
 # (l'utilisateur a ajouté son Gmail dans les connecteurs du workspace).
-gmail_connector = connector("Gmail")
+gmail_connector = connector("gmail")  # nom exact du connecteur Studio
 
 
 @workflows.activity(name="veille-quotidienne")
@@ -78,13 +78,15 @@ async def activite_rapport(
     corps_texte = notif_email._corps_texte(contenu, date_str)
     to = destinataires or s.rapport_destinataires
 
-    args = {"to": to, "subject": objet, "body": corps_texte, "html_body": corps_html}
+    # Schéma exact du connecteur Studio "gmail" : send_email(to: [..], subject, body, htmlBody, attachments)
+    args = {"to": [d.strip() for d in to.split(",") if d.strip()],
+            "subject": objet, "body": corps_texte, "htmlBody": corps_html}
     try:
-        await gmail.call_tool(tool_name="gmail.send", arguments=args)
-        tool_utilise = "gmail.send"
+        await gmail.call_tool(tool_name="send_email", arguments=args)
+        tool_utilise = "send_email"
     except Exception:
-        await gmail.call_tool(tool_name="gmail.compose", arguments=args)
-        tool_utilise = "gmail.compose"
+        await gmail.call_tool(tool_name="create_draft", arguments=args)
+        tool_utilise = "create_draft"
 
     session = db.get_session(engine)
     try:
