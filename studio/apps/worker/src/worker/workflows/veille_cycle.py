@@ -12,6 +12,7 @@ Les activités réutilisent le package `veille` (agents, sources, DB).
 """
 from __future__ import annotations
 
+import asyncio
 from typing import Literal
 
 import mistralai.workflows as workflows
@@ -26,19 +27,21 @@ gmail_connector = connector("gmail")  # nom exact du connecteur Studio
 @workflows.activity(name="veille-quotidienne")
 async def activite_quotidien() -> dict:
     from veille.pipeline.cycles import cycle_quotidien
-    return cycle_quotidien()
+    # le package veille est sync (asyncio.run interne) : on l'exécute dans un thread
+    # pour ne pas bloquer la boucle d'événements Temporal du worker
+    return await asyncio.to_thread(cycle_quotidien)
 
 
 @workflows.activity(name="cycle-complet")
 async def activite_hebdomadaire() -> dict:
     from veille.pipeline.cycles import cycle_hebdomadaire
-    return cycle_hebdomadaire()
+    return await asyncio.to_thread(cycle_hebdomadaire)
 
 
 @workflows.activity(name="cycle-mensuel")
 async def activite_mensuel() -> dict:
     from veille.pipeline.cycles import cycle_mensuel
-    return cycle_mensuel()
+    return await asyncio.to_thread(cycle_mensuel)
 
 
 @workflows.activity(name="envoi-rapport-gmail")
@@ -56,7 +59,7 @@ async def activite_rapport(
 
     s = get_settings()
     # la logique de cadence / contenu / cycle préalable reste dans le package veille
-    res = notif_email.envoyer_rapport(dry_run=True)  # contenu préparé (peut lancer le cycle complet)
+    res = await asyncio.to_thread(notif_email.envoyer_rapport, True)  # dry-run (peut lancer le cycle complet)
     if res.get("statut") == "reporte":
         return res
 
