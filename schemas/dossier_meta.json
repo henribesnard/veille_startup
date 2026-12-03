@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DossierMeta",
+  "type": "object",
+  "required": ["idee_id", "nom", "secteur", "score", "statut", "date", "chemin_fichier"],
+  "properties": {
+    "idee_id": {"type": "string"},
+    "nom": {"type": "string"},
+    "secteur": {"type": "string"},
+    "score": {"type": "number"},
+    "statut": {"type": "string"},
+    "date": {"type": "string", "format": "date-time"},
+    "chemin_fichier": {"type": "string"},
+    "sources": {"type": "array", "items": {"type": "string"}}
+  }
+}

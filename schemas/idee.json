@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Idee",
+  "type": "object",
+  "required": ["idee_id", "nom_provisoire", "pitch", "statut", "date_creation"],
+  "properties": {
+    "idee_id": {"type": "string"},
+    "nom_provisoire": {"type": "string"},
+    "pitch": {"type": "string"},
+    "theme_id": {"type": ["string", "null"]},
+    "signal_ids": {"type": "array", "items": {"type": "string"}},
+    "secteurs": {"type": "array", "items": {"type": "string"}},
+    "technique_generation": {"type": "string"},
+    "statut": {"enum": ["generee", "doublon", "fusionnee", "a_surveiller", "retenue", "rejetee"]},
+    "date_creation": {"type": "string", "format": "date-time"},
+    "score": {"type": ["number", "null"]},
+    "doublon_de": {"type": ["string", "null"]}
+  }
+}

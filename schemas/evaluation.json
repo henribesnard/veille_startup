@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Evaluation",
+  "type": "object",
+  "required": ["idee_id", "analyste", "synthese"],
+  "properties": {
+    "idee_id": {"type": "string"},
+    "analyste": {"type": "string"},
+    "synthese": {"type": "string"},
+    "criteres": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["note", "justification"],
+        "properties": {
+          "note": {"type": "integer", "minimum": 0, "maximum": 5},
+          "justification": {"type": "string"},
+          "sources": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    }
+  }
+}

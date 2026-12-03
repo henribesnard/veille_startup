@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Verdict",
+  "type": "object",
+  "required": ["idee_id", "statut", "score", "justification", "date"],
+  "properties": {
+    "idee_id": {"type": "string"},
+    "statut": {"enum": ["retenue", "a_surveiller", "rejetee"]},
+    "score": {"type": "number", "minimum": 0, "maximum": 5},
+    "notes": {"type": "object"},
+    "regle_eliminatoire": {"type": ["string", "null"]},
+    "justification": {"type": "string"},
+    "date": {"type": "string", "format": "date-time"}
+  }
+}

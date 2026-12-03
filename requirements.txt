@@ -1,0 +1,26 @@
+# Core (versions figées, testées)
+pydantic==2.13.4
+pydantic-settings==2.14.0
+sqlalchemy==2.0.51
+httpx==0.28.1
+feedparser==6.0.12
+PyYAML==6.0.3
+python-dotenv==1.2.1
+apscheduler==3.11.2
+typer==0.27.2
+rich==14.3.3
+
+# PostgreSQL + pgvector (prod)
+psycopg2-binary==2.9.12
+pgvector==0.5.1
+
+# Mistral ecosystem (versions exactes testées — mistralai 3.x : le client s'importe
+# via `from mistralai.client import Mistral`)
+mistralai==3.11.0
+mistralai-agents==1.1.3
+
+# MCP servers (connecteurs personnalisés)
+mcp==2.3.0
+
+# Tests
+pytest==9.0.3
