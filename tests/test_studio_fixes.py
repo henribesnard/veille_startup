@@ -1,0 +1,70 @@
+"""R\u00e9gressions d\u00e9ploiement Studio :
+- le token SA rotatif doit invalider le cache de get_settings (sinon 401 apr\u00e8s rotation) ;
+- le contenu d'un message chat peut \u00eatre une liste de chunks (ThinkChunk/TextChunk)."""
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+from veille.config import ensure_mistral_key, get_settings
+from veille.llm import LLMClient, _content_to_str
+from veille import schemas
+
+
+def test_ensure_mistral_key_invalide_le_cache_settings(monkeypatch, tmp_path):
+    monkeypatch.setenv("MISTRAL_API_KEY", "token-initial")
+    get_settings.cache_clear()
+    assert get_settings().mistral_api_key == "token-initial"
+
+    def fake_read_text(self, *a, **kw):
+        if str(self) == "/var/run/cr/tokens/mistral":
+            return "token-rotatif\n"
+        raise OSError("fichier absent")
+
+    monkeypatch.setattr(Path, "read_text", fake_read_text)
+    ensure_mistral_key()
+    # le cache a \u00e9t\u00e9 invalid\u00e9 : get_settings() relit le nouveau token
+    assert get_settings().mistral_api_key == "token-rotatif"
+    get_settings.cache_clear()
+
+
+def test_content_to_str_chunks(monkeypatch):
+    chunks = [
+        SimpleNamespace(thinking=[SimpleNamespace(text="raisonnement interne {x}")]),
+        SimpleNamespace(text='{"a": 1}'),
+        SimpleNamespace(text='{"b": 2}'),
+        SimpleNamespace(text=None),
+    ]
+    assert _content_to_str(chunks) == '{"a": 1}{"b": 2}'
+    assert _content_to_str("texte simple") == "texte simple"
+    assert _content_to_str(None) == ""
+
+
+def _fake_client_chunks(monkeypatch):
+    from mistralai.client import Mistral
+
+    signal_json = json.dumps({"signal_id": "s-chunk", "source": "x",
+                              "date_publication": "2026-01-01T00:00:00+00:00",
+                              "type": "tendance", "resume": "r", "secteurs": [],
+                              "pertinence_france": 3, "force_signal": 3})
+
+    def fake_complete(**kw):
+        return SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content=[
+                SimpleNamespace(thinking=[SimpleNamespace(text="pensaient")]),
+                SimpleNamespace(text=signal_json),
+            ]))],
+            usage=SimpleNamespace(prompt_tokens=7, completion_tokens=3))
+
+    def fake_init(self, **kw):
+        self.chat = SimpleNamespace(complete=fake_complete)
+
+    monkeypatch.setattr(Mistral, "__init__", fake_init)
+
+
+def test_chat_structured_avec_chunks(monkeypatch):
+    monkeypatch.setenv("VEILLE_LLM_MODE", "chat")
+    get_settings.cache_clear()
+    _fake_client_chunks(monkeypatch)
+    out = LLMClient().complete_structured("sys", "user", schemas.Signal)
+    assert out.signal_id == "s-chunk"
+    get_settings.cache_clear()

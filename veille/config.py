@@ -21,6 +21,9 @@ def ensure_mistral_key() -> None:
             tok = Path(path).read_text(encoding="utf-8").strip()
             if tok:
                 os.environ["MISTRAL_API_KEY"] = tok
+                gs = globals().get("get_settings")
+                if gs is not None:
+                    gs.cache_clear()
                 return
         except OSError:
             continue

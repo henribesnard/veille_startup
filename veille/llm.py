@@ -87,7 +87,7 @@ class LLMClient:
         msg = res.choices[0].message.content
         if res.usage:
             self.usage.add_tokens(res.usage.prompt_tokens, res.usage.completion_tokens)
-        return msg or ""
+        return _content_to_str(msg)
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         ensure_mistral_key()
@@ -130,7 +130,22 @@ class LLMClient:
         )
         if res.usage:
             self.usage.add_tokens(res.usage.prompt_tokens, res.usage.completion_tokens)
-        return schema.model_validate_json(res.choices[0].message.content)
+        return schema.model_validate_json(_extract_json(_content_to_str(res.choices[0].message.content)))
+
+
+def _content_to_str(content: Any) -> str:
+    """Le contenu d'un message peut \u00eatre une liste de chunks (ThinkChunk, TextChunk, etc.)
+    selon le mod\u00e8le : on concat\u00e8ne le texte des chunks texte."""
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content
+    parts: list[str] = []
+    for chunk in content:
+        text = getattr(chunk, "text", None)
+        if isinstance(text, str) and text:
+            parts.append(text)
+    return "".join(parts)
 
 
 def _extract_json(txt: str) -> str:
