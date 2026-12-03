@@ -62,9 +62,10 @@ def test_workflow_declare_uses_connectors_gmail():
     assert "uses_connectors" in src.split("class VeilleStartupCycle")[0]
 
 
-def test_gmail_connector_run_as_executor():
-    """En d\u00e9ploiement durci (SA), le connecteur gmail doit tourner avec l'executor
-    (credentials user), sinon 404 'No consumer found ... type user'."""
+def test_workflow_on_behalf_of_pour_connecteur_user():
+    """on_behalf_of=True : en run_as=auto, le connecteur gmail s'exécute comme
+    l'utilisateur déclencheur (sinon 404 'No consumer found ... type user' avec le SA)."""
     import worker.workflows.veille_cycle as vc
     src = Path(vc.__file__).read_text(encoding="utf-8")
-    assert 'connector("gmail", run_as="executor")' in src
+    assert "on_behalf_of=True" in src
+    assert 'connector("gmail")' in src

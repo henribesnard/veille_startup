@@ -22,7 +22,7 @@ from mistralai.workflows.plugins.mistralai.connectors import ToolCallClient, con
 
 # Slot connecteur : le nom doit correspondre au connecteur enregistré dans Studio
 # (l'utilisateur a ajouté son Gmail dans les connecteurs du workspace).
-gmail_connector = connector("gmail", run_as="executor")  # credentials user du connecteur Studio (pas le SA du déploiement)
+gmail_connector = connector("gmail")  # nom exact du connecteur Studio
 
 
 # retry_policy_max_attempts=1 : ne PAS rejouer un cycle de 70 min 3 fois (le schedule reprend).
@@ -116,6 +116,7 @@ async def activite_rapport(
 @workflows.workflow.define(
     name="veille-startup-cycle",
     execution_timeout=datetime.timedelta(hours=4),
+    on_behalf_of=True,
     workflow_display_name="Veille startups — cycle multi-agents",
     workflow_description=(
         "Veille stratégique FR/UE → signaux → idées → validation (comité) → dossiers, "
