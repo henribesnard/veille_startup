@@ -10,8 +10,10 @@ from veille.schemas import Idee, Verdict
 def test_writer_transmet_contexte(monkeypatch):
     captured = {}
     llm = LLMClient()
-    monkeypatch.setattr(llm, "complete_text",
-                        lambda sys, user, model=None: captured.setdefault("user", user) or "# dossier\nhttp://x.fr https://y.fr/page 12 milliards €")
+    def fake_text(sys, user, model=None):
+        captured["user"] = user
+        return "# dossier\nhttp://x.fr https://y.fr/page 12 milliards €"
+    monkeypatch.setattr(llm, "complete_text", fake_text)
     idee = Idee(idee_id="ide_1", nom_provisoire="X", pitch="p", secteurs=["saas"],
                 signal_ids=["sig_1"])
     verdict = Verdict(idee_id="ide_1", statut="retenue", score=4.0, justification="ok")
