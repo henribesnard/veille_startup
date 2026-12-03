@@ -12,8 +12,8 @@ def fetch_subreddit(spec: SourceSpec, client: HttpClient, subreddit: str, **para
     url = f"https://www.reddit.com/r/{subreddit}/hot.json?limit=50&raw_json=1"
     headers = {"User-Agent": s.reddit_user_agent}
     resp = client.client.get(url, headers=headers)
-    if resp.status_code == 429:
-        return []
+    if resp.status_code in (403, 429) or "json" not in resp.headers.get("content-type", ""):
+        return []  # Reddit exige OAuth (REDDIT_CLIENT_ID/SECRET) — sinon 403
     data = resp.json()
     items = []
     for p in data.get("data", {}).get("children", []):

@@ -1,6 +1,9 @@
 # Estimation des coûts par cycle
 
-Hypothèses (à ajuster dans `.env`) : `COUT_1M_TOKENS_EUR=2.0`, `COUT_WEB_SEARCH_EUR=0.01`.
+Tarifs Mistral en vigueur (vérifiés ~ déc. 2026, mistral.ai/pricing, ~1 USD = 0,92 EUR) :
+`mistral-large-4` = 0,70 $ in / 2,10 $ out par 1M tokens → **0,64 € / 1,93 €** ;
+`mistral-small-4` = 0,15 $ / 0,60 $ → 0,14 € / 0,55 € ; `codestral` = 0,30 $ / 0,90 $.
+Coût forfaitaire par appel web_search : `COUT_WEB_SEARCH_EUR=0.01` (à ajuster selon le tarif en vigueur).
 
 ## Cycle hebdomadaire complet (30 idées générées → 10 analysées → 3 dossiers)
 | Poste | Estimation | Coût |

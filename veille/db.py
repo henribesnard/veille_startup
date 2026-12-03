@@ -28,6 +28,17 @@ class SignalRow(Base):
     secteurs = Column(Text, default="[]")  # JSON
     pertinence_france = Column(Integer)
     force_signal = Column(Integer)
+    traite_par_cycle = Column(String, nullable=True, index=True)  # §2 : signaux non traités relus au cycle complet
+
+
+class EnvoiRapportRow(Base):
+    __tablename__ = "envois_rapport"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    date_envoi = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    statut = Column(String, default="envoye")  # envoye | echec
+    nb_destinataires = Column(Integer, default=0)
+    objet = Column(String, default="")
+    message_id = Column(String, nullable=True)
 
 
 class ThemeRow(Base):

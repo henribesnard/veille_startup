@@ -42,8 +42,20 @@ class Orchestrateur:
                 f"Budget cycle {cycle_id} dépassé : {cout:.2f}€ >= {s.budget_max_eur_par_cycle}€")
         log.info("Budget cycle %s : %.2f€ / %.2f€", cycle_id, cout, s.budget_max_eur_par_cycle)
 
-    def veille(self, session: Session, frequence: str) -> list[Signal]:
+    def veille(self, session: Session, frequence: str, cycle_id: str = "") -> list[Signal]:
         signaux: list[Signal] = []
+        # §2 : le cycle complet relit aussi les signaux non traités des cycles précédents
+        if frequence == "hebdomadaire":
+            rows = session.execute(
+                select(db.SignalRow).where(db.SignalRow.traite_par_cycle.is_(None))).scalars().all()
+            for r in rows:
+                signaux.append(Signal(
+                    signal_id=r.signal_id, source=r.source, url=r.url,
+                    date_publication=r.date_publication or datetime.now(timezone.utc),
+                    type=r.type, resume=r.resume, extrait_cle=r.extrait_cle,
+                    secteurs=json.loads(r.secteurs or "[]"),
+                    pertinence_france=r.pertinence_france, force_signal=r.force_signal))
+            log.info("%d signaux non traités repris de la base", len(signaux))
         client = HttpClient()
         for cls in WATCHERS:
             try:
@@ -62,7 +74,8 @@ class Orchestrateur:
                 signal_id=s.signal_id, source=s.source, url=s.url,
                 date_publication=s.date_publication, type=s.type.value, resume=s.resume,
                 extrait_cle=s.extrait_cle, secteurs=json.dumps(s.secteurs),
-                pertinence_france=s.pertinence_france, force_signal=s.force_signal)
+                pertinence_france=s.pertinence_france, force_signal=s.force_signal,
+                traite_par_cycle=cycle_id or None)
             session.merge(row)
         session.commit()
         log.info("%d signaux stockés", len(signaux))
@@ -72,9 +85,20 @@ class Orchestrateur:
         s = get_settings()
         cycle_id = f"hebdo-{datetime.now(timezone.utc):%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:6]}"
         session = db.get_session(self.engine)
+        budget_atteint = False
         try:
-            signaux = self.veille(session, frequence)
+            signaux = self.veille(session, frequence, cycle_id)
             themes = Aggregator(self.llm).run(signaux)
+            # §2 : secteurs exclus / prioritaires appliqués réellement
+            if s.secteurs_exclus_list:
+                themes = [th for th in themes if not any(
+                    sec in s.secteurs_exclus_list for sec in
+                    json.loads(next((r.secteurs for r in session.execute(select(db.SignalRow)).scalars() if r.signal_id in th.signal_ids), "[]")))]
+            if s.secteurs_prio:
+                themes.sort(key=lambda th: -sum(
+                    1 for sid in th.signal_ids
+                    for r in session.execute(select(db.SignalRow).where(db.SignalRow.signal_id == sid)).scalars()
+                    if set(json.loads(r.secteurs or "[]")) & set(s.secteurs_prio)), reverse=True)
             for th in themes:  # §1.4 : les thèmes sont persistés
                 session.merge(db.ThemeRow(
                     theme_id=th.theme_id, titre=th.titre, type_convergence=th.type_convergence,
@@ -82,12 +106,19 @@ class Orchestrateur:
                     force=th.force))
             session.commit()
             idees = IdeaGenerator(self.llm).run(themes, max_idees=s.max_idees_generees)
+            if s.secteurs_exclus_list:  # §2 : filtrage des idées sur secteurs exclus
+                idees = [i for i in idees if not set(i.secteurs) & set(s.secteurs_exclus_list)]
             nouvelles = Deduplicator(self.llm).run(session, idees)
             a_analyser = [i for i in nouvelles][: s.max_idees_analysees]
 
             resultats = []
             for idee in a_analyser:
-                self._check_budget(cycle_id)
+                try:
+                    self._check_budget(cycle_id)
+                except BudgetDepasse:
+                    budget_atteint = True  # §2 : arrêt propre, on sauvegarde ce qui est déjà produit
+                    log.error("Budget atteint au cycle %s : arrêt gracieux, rapport partiel", cycle_id)
+                    break
                 evaluations = [cls(self.llm).run(idee) for cls in ANALYSTES]
                 avis = DevilAdvocate(self.llm).run(idee, evaluations)
                 verdict = Committee(self.llm).run(idee, evaluations, avis)
@@ -112,6 +143,11 @@ class Orchestrateur:
             session.commit()
 
             retenues = [(i, v) for i, v in resultats if v.statut == "retenue"][: s.max_dossiers_par_cycle]
+            if not retenues and resultats:
+                # §4 : si aucune idée n'atteint le seuil, dossier de la meilleure idée marqué sous le seuil
+                best = max(resultats, key=lambda iv: iv[1].score)
+                retenues = [(best[0], best[1])]
+                log.info("Aucune idée retenue : dossier de la meilleure idée (score %.2f, sous le seuil)", best[1].score)
             dossiers = []
             for idee, verdict in retenues:
                 # §1.4 : le rédacteur reçoit idée + thème + signaux + 6 évaluations + avis + verdict
@@ -129,9 +165,12 @@ class Orchestrateur:
                 }, ensure_ascii=False)
                 md = DossierWriter(self.llm).run(idee, verdict, contexte)
                 boucle = 0
+                ok = False
                 while boucle < FactChecker.BOUCLE_MAX:
-                    rapport = FactChecker(self.llm).verifier(md, boucle)
+                    rapport = FactChecker(self.llm).verifier(md, boucle)  # contrôle déterministe
+                    llm_rapport = FactChecker(self.llm).run_llm(md, boucle)  # §2 : contrôle LLM avec lire_page
                     if rapport.ok:
+                        ok = True
                         break
                     log.warning("Dossier %s : %d affirmations non sourcées, retour au rédacteur (boucle %d)",
                                 idee.idee_id, len(rapport.claims_non_sourcedes), boucle + 1)
@@ -139,6 +178,11 @@ class Orchestrateur:
                                                      contexte="Corrections du vérificateur : "
                                                               + "; ".join(rapport.corrections))
                     boucle += 1
+                statut_dossier = "retenue" if ok else "a_verifier"  # §2 : échec après 2 boucles -> a_verifier
+                if not ok:
+                    md = ("> **STATUT : a_verifier — le fact-check n'a pas validé ce dossier "
+                          "après 2 boucles. Ne pas utiliser tel quel.**\n\n" + md)
+                    log.error("Dossier %s marqué a_verifier", idee.idee_id)
                 path = f"{s.outputs_dir}/dossiers/{cycle_id}_{idee.idee_id}.md"
                 import os
                 os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -149,7 +193,7 @@ class Orchestrateur:
                 session.add(db.DossierRow(
                     idee_id=idee.idee_id, nom=idee.nom_provisoire,
                     secteur=",".join(idee.secteurs), score=verdict.score,
-                    statut="retenue", chemin_fichier=path, boucle_fact_check=boucle,
+                    statut=statut_dossier, chemin_fichier=path, boucle_fact_check=boucle,
                     sources=json.dumps(urls_citees)))
                 dossiers.append(path)
             session.commit()
@@ -166,8 +210,11 @@ class Orchestrateur:
                     for st in ("retenue", "a_surveiller", "rejetee")},
                 "dossiers": dossiers,
                 "cout_eur": round(self.llm.usage.cout_eur(), 3),
+                "budget_atteint": budget_atteint,
             }
             rapport = ReportEditor(self.llm).run(resume)
+            if budget_atteint:
+                rapport = "> **RAPPORT PARTIEL — budget atteint, cycle interrompu proprement.**\n\n" + rapport
             rpath = f"{s.outputs_dir}/rapports/{cycle_id}.md"
             import os
             os.makedirs(os.path.dirname(rpath), exist_ok=True)

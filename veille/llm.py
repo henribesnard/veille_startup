@@ -34,8 +34,9 @@ class Usage:
 
     def cout_eur(self) -> float:
         s = get_settings()
-        return (self.tokens_entree + self.tokens_sortie) / 1_000_000 * s.cout_1m_tokens_eur \
-            + self.appels_web_search * s.cout_web_search_eur
+        return (self.tokens_entree / 1_000_000 * s.cout_1m_tokens_entree_eur
+                + self.tokens_sortie / 1_000_000 * s.cout_1m_tokens_sortie_eur
+                + self.appels_web_search * s.cout_web_search_eur)
 
 
 class BudgetDepasse(Exception):
@@ -149,25 +150,44 @@ def _stub_embed(text: str, dim: int) -> list[float]:
 
 
 def _stub_complete(schema: type[T]) -> T:
-    """Réponse stub minimaliste et valide pour les tests hors-ligne."""
+    """Réponse stub pour tests/démo hors-ligne. Les listes de modèles produisent 2 items
+    simulés pour que la démo traverse tout le pipeline jusqu'au dossier et au rapport."""
+    import typing
     data: dict[str, Any] = {}
     for name, f in schema.model_fields.items():
         ann = f.annotation
-        if ann is int or (hasattr(ann, "__origin__") and ann.__origin__ is int):
-            data[name] = 3
+        origin = getattr(ann, "__origin__", None)
+        if origin in (list, typing.Union) or ann is list:
+            args = getattr(ann, "__args__", ())
+            elem = next((a for a in args if isinstance(a, type) and issubclass(a, BaseModel)), None)
+            if elem is not None:
+                data[name] = [_stub_complete(elem) for _ in range(2)]  # 2 items simulés
+            else:
+                data[name] = []
+        elif ann is int:
+            data[name] = 4
         elif ann is float:
-            data[name] = 3.0
+            data[name] = 3.8
         elif ann is bool:
             data[name] = False
         elif ann is str:
             data[name] = f"stub-{name}"
-        elif ann is list or (hasattr(ann, "__origin__") and ann.__origin__ in (list,)):
-            data[name] = []
-        elif ann is dict or (hasattr(ann, "__origin__") and ann.__origin__ is dict):
+        elif ann is dict:
             data[name] = {}
+        elif origin is typing.Union:
+            non_none = next((a for a in args if a is not type(None)), None)
+            data[name] = 4 if non_none is int else (f"stub-{name}" if non_none is str else None)
         else:
             data[name] = None
     try:
         return schema.model_validate(data)
     except Exception:
+        # repli : on applique les default_factory (dates, etc.) pour les champs invalides
+        for name, f in schema.model_fields.items():
+            if f.default_factory is not None:
+                try:
+                    schema.model_validate({**data, name: f.default_factory()})
+                except Exception:
+                    pass
+                data[name] = f.default_factory()
         return schema.model_construct(**data)

@@ -29,8 +29,22 @@ class Settings(BaseSettings):
 
     budget_max_eur_par_cycle: float = 15.0
     mode_economie: bool = False
+    # Tarifs Mistral en vigueur (mistral.ai/pricing, ~1 USD = 0.92 EUR) :
+    # mistral-large-4 = 0.70 $ in / 2.10 $ out par 1M tokens -> ~0.64 / 1.93 EUR
     cout_web_search_eur: float = 0.01
-    cout_1m_tokens_eur: float = 2.0
+    cout_1m_tokens_eur: float = 2.0  # conservé pour compatibilité
+    cout_1m_tokens_entree_eur: float = 0.64
+    cout_1m_tokens_sortie_eur: float = 1.93
+    max_web_search_economie: int = 30  # plafond d'appels web_search en mode économie
+
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    rapport_destinataires: str = ""
+
+    piste_client_id: str = ""
+    piste_client_secret: str = ""
 
     max_idees_generees: int = 30
     max_idees_analysees: int = 10

@@ -32,7 +32,11 @@ class Aggregator(AgentBase):
         user = ("Signaux du cycle (JSON) :\n"
                 + json.dumps([s.model_dump(mode="json") for s in signaux[:200]],
                              ensure_ascii=False))
-        return self.structured(user, ThemeList).themes
+        themes = self.structured(user, ThemeList).themes
+        for th in themes:  # §2 : theme_id en code
+            th.theme_id = "th_" + hashlib.md5(
+                f"{th.titre}|{th.description[:120]}".encode()).hexdigest()[:12]
+        return themes
 
 
 class IdeaGenerator(AgentBase):
@@ -46,8 +50,8 @@ class IdeaGenerator(AgentBase):
                 + json.dumps([t.model_dump(mode="json") for t in themes], ensure_ascii=False))
         idees = self.structured(user, IdeeList).idees[:max_idees]
         for i in idees:
-            if not i.idee_id:
-                i.idee_id = "ide_" + hashlib.md5(i.pitch.encode()).hexdigest()[:12]
+            i.idee_id = "ide_" + hashlib.md5(  # §2 : idee_id en code (hash + date), jamais par le LLM
+                f"{i.pitch}|{i.date_creation.isoformat()}".encode()).hexdigest()[:12]
         return idees
 
 
@@ -67,8 +71,13 @@ class Deduplicator(AgentBase):
             vec = self.embed_idee(idee)
             similaires = db.trouver_similaires(session, vec, seuil=self.SEUIL)
             if similaires:
+                # §2 : une idée similaire qui réapparaît ENRICHIT l'existante (nouveaux signal_ids)
                 idee.statut = "doublon"
                 idee.doublon_de = similaires[0][0]
+                existant = session.get(db.IdeeRow, similaires[0][0])
+                if existant:
+                    ids = set(json.loads(existant.signal_ids or "[]")) | set(idee.signal_ids)
+                    existant.signal_ids = json.dumps(sorted(ids))
             else:
                 idee.statut = "generee"
                 row = db.IdeeRow(

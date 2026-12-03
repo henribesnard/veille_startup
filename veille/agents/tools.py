@@ -22,6 +22,10 @@ def _mistral_client():
 def recherche_web(query: str, premium: bool = False, max_resultats: int = 8) -> str:
     """Recherche web (web_search_premium = + dépêches AFP/AP). Retourne du JSON : [{titre, url, extrait}]."""
     usage: "Usage | None" = _USAGE[0]
+    from ..config import get_settings
+    s = get_settings()
+    if s.mode_economie and usage is not None and usage.appels_web_search >= s.max_web_search_economie:
+        return json.dumps([{"titre": "plafond mode économie atteint", "url": "", "extrait": ""}], ensure_ascii=False)
     if usage is not None:
         usage.appels_web_search += 1
     tool = {"type": "web_search_premium" if premium else "web_search"}
