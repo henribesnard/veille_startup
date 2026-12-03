@@ -71,3 +71,18 @@ En local, `DATABASE_URL=sqlite:///./veille.db` suffit pour la v1.
 | `SMTP_USER` / `SMTP_PASSWORD` | compte Gmail + **mot de passe d'application** (validation en 2 étapes requise : compte Google → Sécurité → Mots de passe des applications) |
 | `RAPPORT_DESTINATAIRES` | liste d'e-mails séparés par des virgules |
 | `PISTE_CLIENT_ID` / `PISTE_CLIENT_SECRET` (optionnel) | PISTE (api.gouv.fr) pour l'API Légifrance officielle |
+
+## 5. Docker (auto-hébergement optionnel)
+
+Inutile pour Studio (`mistral workflows deploy` construit le worker depuis le dépôt GitHub,
+sans Dockerfile). Utile pour faire tourner le worker ou le planificateur sur ton propre VPS :
+
+```bash
+docker build -t veille-startup .
+# worker Workflows (par défaut) :
+docker run --env-file .env veille-startup
+# ou planificateur autonome :
+docker run --env-file .env veille-startup python -m veille.pipeline.scheduler
+# ou un cycle à la main :
+docker run --env-file .env veille-startup python -m veille.cli hebdomadaire
+```

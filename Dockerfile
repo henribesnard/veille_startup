@@ -1,0 +1,29 @@
+# Auto-hébergement du worker/scheduler (optionnel — Studio n'en a pas besoin :
+# `mistral workflows deploy` build le worker depuis le dépôt sans Dockerfile).
+FROM python:3.12-slim
+
+WORKDIR /app
+
+# deps système minimales
+RUN apt-get update && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+# package veille + projet Studio
+COPY veille ./veille
+COPY config ./config
+COPY prompts ./prompts
+COPY schemas ./schemas
+COPY studio ./studio
+
+ENV PYTHONUNBUFFERED=1 \
+    VEILLE_LLM_MODE=agents \
+    DATABASE_URL=studio
+
+# Par défaut : worker Workflows (déployable aussi sur Mistral Cloud via le dépôt GitHub).
+# Variantes :
+#   docker run ... veille python -m veille.pipeline.scheduler   (APScheduler local)
+#   docker run ... veille python -m veille.cli hebdomadaire
+CMD ["python", "-m", "studio.apps.worker.src.worker.entrypoints.worker"]
