@@ -24,3 +24,7 @@ mcp==2.3.0
 
 # Tests
 pytest==9.0.3
+
+# Worker Mistral Workflows (déploiement Studio)
+mistralai-workflows==4.0.0
+mistralai-workflows-plugins-mistralai==4.0.0

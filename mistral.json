@@ -1,0 +1,3 @@
+{
+  "worker": "studio/apps/worker/src/worker/entrypoints/worker.py"
+}
