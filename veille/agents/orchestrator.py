@@ -8,6 +8,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import db
@@ -74,6 +75,12 @@ class Orchestrateur:
         try:
             signaux = self.veille(session, frequence)
             themes = Aggregator(self.llm).run(signaux)
+            for th in themes:  # §1.4 : les thèmes sont persistés
+                session.merge(db.ThemeRow(
+                    theme_id=th.theme_id, titre=th.titre, type_convergence=th.type_convergence,
+                    signal_ids=json.dumps(th.signal_ids), description=th.description,
+                    force=th.force))
+            session.commit()
             idees = IdeaGenerator(self.llm).run(themes, max_idees=s.max_idees_generees)
             nouvelles = Deduplicator(self.llm).run(session, idees)
             a_analyser = [i for i in nouvelles][: s.max_idees_analysees]
@@ -84,6 +91,11 @@ class Orchestrateur:
                 evaluations = [cls(self.llm).run(idee) for cls in ANALYSTES]
                 avis = DevilAdvocate(self.llm).run(idee, evaluations)
                 verdict = Committee(self.llm).run(idee, evaluations, avis)
+                # §1.4 : évaluations et avis contradictoire persistés
+                for ev in evaluations:
+                    session.add(db.EvaluationRow(idee_id=idee.idee_id, analyste=ev.analyste,
+                                                 payload=ev.model_dump_json()))
+                session.add(db.AvisContraRow(idee_id=idee.idee_id, payload=avis.model_dump_json()))
                 session.add(db.VerdictRow(
                     idee_id=idee.idee_id, statut=verdict.statut, score=verdict.score,
                     regle_eliminatoire=verdict.regle_eliminatoire,
@@ -102,7 +114,20 @@ class Orchestrateur:
             retenues = [(i, v) for i, v in resultats if v.statut == "retenue"][: s.max_dossiers_par_cycle]
             dossiers = []
             for idee, verdict in retenues:
-                md = DossierWriter(self.llm).run(idee, verdict)
+                # §1.4 : le rédacteur reçoit idée + thème + signaux + 6 évaluations + avis + verdict
+                theme = next((t for t in themes if t.theme_id == idee.theme_id), None)
+                signaux_idee = [s for s in signaux if s.signal_id in idee.signal_ids]
+                evals_idee = [json.loads(r.payload) for r in session.execute(
+                    select(db.EvaluationRow).where(db.EvaluationRow.idee_id == idee.idee_id)).scalars()]
+                avis_idee = session.execute(
+                    select(db.AvisContraRow).where(db.AvisContraRow.idee_id == idee.idee_id)).scalars().first()
+                contexte = json.dumps({
+                    "theme": theme.model_dump(mode="json") if theme else None,
+                    "signaux_sources": [s.model_dump(mode="json") for s in signaux_idee],
+                    "evaluations": evals_idee,
+                    "avis_contra": json.loads(avis_idee.payload) if avis_idee else None,
+                }, ensure_ascii=False)
+                md = DossierWriter(self.llm).run(idee, verdict, contexte)
                 boucle = 0
                 while boucle < FactChecker.BOUCLE_MAX:
                     rapport = FactChecker(self.llm).verifier(md, boucle)
@@ -119,10 +144,13 @@ class Orchestrateur:
                 os.makedirs(os.path.dirname(path), exist_ok=True)
                 with open(path, "w", encoding="utf-8") as f:
                     f.write(md)
+                import re as _re
+                urls_citees = sorted(set(_re.findall(r"https?://[^\s)\]]+", md)))  # §1.4 : vraies URL
                 session.add(db.DossierRow(
                     idee_id=idee.idee_id, nom=idee.nom_provisoire,
                     secteur=",".join(idee.secteurs), score=verdict.score,
-                    statut="retenue", chemin_fichier=path, boucle_fact_check=boucle))
+                    statut="retenue", chemin_fichier=path, boucle_fact_check=boucle,
+                    sources=json.dumps(urls_citees)))
                 dossiers.append(path)
             session.commit()
 
