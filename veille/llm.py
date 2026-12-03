@@ -70,7 +70,7 @@ class LLMClient:
             txt = getattr(result, "text", str(result))
             self.usage.add_tokens(0, len(txt.split()))
             return txt
-        from mistralai import Mistral
+        from mistralai.client import Mistral
         client = Mistral(api_key=s.mistral_api_key)
         res = client.chat.complete(model=model, messages=[
             {"role": "system", "content": system}, {"role": "user", "content": user}])
@@ -83,7 +83,7 @@ class LLMClient:
         s = get_settings()
         if s.veille_llm_mode == "stub":
             return [_stub_embed(t, s.embedding_dim) for t in texts]
-        from mistralai import Mistral
+        from mistralai.client import Mistral
         client = Mistral(api_key=s.mistral_api_key)
         res = client.embeddings.create(model=s.model_embed, inputs=texts)
         return [d.embedding for d in res.data]
@@ -97,7 +97,7 @@ class LLMClient:
         return schema.model_validate_json(_extract_json(txt))
 
     def _complete_chat(self, system: str, user: str, schema: type[T], model: str) -> T:
-        from mistralai import Mistral
+        from mistralai.client import Mistral
         s = get_settings()
         client = Mistral(api_key=s.mistral_api_key)
         res = client.chat.complete(
