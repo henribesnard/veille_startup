@@ -19,7 +19,7 @@ COPY schemas ./schemas
 COPY studio ./studio
 
 ENV PYTHONUNBUFFERED=1 \
-    VEILLE_LLM_MODE=agents \
+    VEILLE_LLM_MODE=chat  # en worker managé, le harness agents (stream) renvoie 400 ; le mode chat (JSON schema) fonctionne avec le token de service account \
     DATABASE_URL=studio
 
 # Par défaut : worker Workflows (déployable aussi sur Mistral Cloud via le dépôt GitHub).
