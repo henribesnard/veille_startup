@@ -185,7 +185,7 @@ def envoyer_rapport(dry_run: bool = False) -> dict:
         dernier_cycle = session.execute(
             select(db.CoutCycleRow).where(db.CoutCycleRow.type_cycle == "hebdomadaire")
             .order_by(db.CoutCycleRow.date.desc())).scalars().first()
-        if depuis is None or (dernier_cycle is None or
+        if dernier_cycle is None or (depuis is not None and
                               (dernier_cycle.date < depuis if dernier_cycle.date.tzinfo is None
                                else dernier_cycle.date.replace(tzinfo=timezone.utc) < depuis)):
             from ..pipeline.cycles import cycle_hebdomadaire

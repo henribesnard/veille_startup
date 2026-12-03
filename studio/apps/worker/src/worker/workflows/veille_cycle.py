@@ -51,7 +51,7 @@ async def activite_mensuel() -> dict:
     return await asyncio.to_thread(cycle_mensuel)
 
 
-@workflows.activity(name="envoi-rapport-gmail", start_to_close_timeout=datetime.timedelta(minutes=60),
+@workflows.activity(name="envoi-rapport-gmail", start_to_close_timeout=datetime.timedelta(hours=3),
                      retry_policy_max_attempts=1)
 async def activite_rapport(
     destinataires: str,

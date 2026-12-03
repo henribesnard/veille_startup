@@ -34,7 +34,7 @@ def test_activities_timeouts_suffisants():
     assert 'name="cycle-complet", start_to_close_timeout=datetime.timedelta(hours=2)' in src
     assert 'name="cycle-mensuel", start_to_close_timeout=datetime.timedelta(hours=3)' in src
     assert 'name="veille-quotidienne", start_to_close_timeout=datetime.timedelta(minutes=45)' in src
-    assert 'name="envoi-rapport-gmail", start_to_close_timeout=datetime.timedelta(minutes=60)' in src
+    assert 'name="envoi-rapport-gmail", start_to_close_timeout=datetime.timedelta(hours=3)' in src
 
 
 def test_workflow_execution_timeout_4h():
