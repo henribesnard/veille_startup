@@ -30,7 +30,7 @@ def recherche_web(query: str, premium: bool = False, max_resultats: int = 8) -> 
         usage.appels_web_search += 1
     tool = {"type": "web_search_premium" if premium else "web_search"}
     resp = _mistral_client().beta.conversations.start(
-        model="mistral-small-4",
+        model="mistral-small-latest",
         inputs=f"Recherche web : {query}\nDonne les {max_resultats} résultats les plus pertinents avec titre, URL et extrait (1 phrase).",
         tools=[tool],
     )

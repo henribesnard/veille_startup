@@ -41,9 +41,9 @@ class Settings(BaseSettings):
     studio_library_id: str = ""  # si renseigné, mémoire 100 % Studio (document_library)
     embedding_dim: int = 1024
 
-    model_analyse: str = "mistral-large-4"
-    model_raisonnement: str = "magistral-medium"
-    model_tri: str = "mistral-small-4"
+    model_analyse: str = "mistral-large-latest"
+    model_raisonnement: str = "mistral-large-latest"
+    model_tri: str = "mistral-small-latest"
     model_code: str = "codestral"
     model_embed: str = "mistral-embed"
 
