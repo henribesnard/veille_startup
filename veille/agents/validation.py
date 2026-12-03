@@ -18,7 +18,11 @@ class Analyst(AgentBase):
     def run(self, idee: Idee) -> Evaluation:
         user = ("Idée à évaluer (JSON) :\n" + idee.model_dump_json(ensure_ascii=False)
                 + "\n\nÉvalue selon TA spécialité uniquement, en JSON conforme au schéma Evaluation.")
-        return self.structured(user, Evaluation)
+        ev = self.structured(user, Evaluation)
+        # §1.3 : analyste et idee_id sont attribués EN CODE, jamais par le LLM
+        ev.analyste = self.analyste_id
+        ev.idee_id = idee.idee_id
+        return ev
 
 
 class AnalysteMarche(Analyst):
@@ -51,9 +55,15 @@ class AnalysteFinancement(Analyst):
     prompt_file = "15_analyste_financement.md"
 
 
+class AnalysteProblemeTiming(Analyst):
+    name = "Analyste Problème & Timing"
+    analyste_id = "probleme_timing"
+    prompt_file = "21_analyste_probleme_timing.md"
+
+
 ANALYSTES: list[type[Analyst]] = [
     AnalysteMarche, AnalysteConcurrence, AnalysteReglementaire,
-    AnalysteTechnique, AnalysteFinancement,
+    AnalysteTechnique, AnalysteFinancement, AnalysteProblemeTiming,
 ]
 
 CRITERES_PAR_ANALYSTE = {
@@ -62,7 +72,12 @@ CRITERES_PAR_ANALYSTE = {
     "reglementaire": ["risques_reglementaires"],
     "technique": ["faisabilite", "barrieres"],
     "financement": ["financements"],
+    "probleme_timing": ["probleme", "timing", "adequation_petit_fondateur"],
 }
+
+TOUS_CRITERES = ["probleme", "marche", "paiement", "timing", "concurrence",
+                 "faisabilite", "barrieres", "financements", "risques_reglementaires",
+                 "adequation_petit_fondateur"]
 
 
 class DevilAdvocate(AgentBase):
@@ -100,19 +115,23 @@ class Committee(AgentBase):
             avis: AvisContra | None = None) -> Verdict:
         notes: dict[str, CritereNote] = {}
         for ev in evaluations:
+            # §1.3 : on se fie à l'analyste_id posé en code par la classe, pas au texte du LLM
             for crit in CRITERES_PAR_ANALYSTE.get(ev.analyste, []):
                 n = getattr(ev, crit, None)
                 if n:
                     notes[crit] = n
-        for crit in ("probleme", "timing", "adequation_petit_fondateur"):
-            if crit not in notes:
-                notes[crit] = CritereNote(note=3, justification="note par défaut du comité (non évalué par un analyste dédié)")
-        score = self.score(notes)
+        manquants = [c for c in TOUS_CRITERES if c not in notes]
         seuils = self._seuils()
+        if manquants:
+            # §1.3 : aucun 3/5 par défaut — idée exclue des « retenues »
+            return Verdict(idee_id=idee.idee_id, statut="donnees_insuffisantes", score=0.0,
+                           notes=notes,
+                           justification=f"Critères manquants (non notés par les analystes) : "
+                                         f"{', '.join(manquants)}. Idée exclue des retenues.")
+        score = self.score(notes)
         regle = None
-        if avis and any(k in avis.verdict_contra.lower()
-                        for k in ("illégal", "non solvable", "dépendant totalement", "aucune preuve")):
-            regle = "regle_eliminatoire"
+        if avis and avis.regles_eliminatoires_declenchees:
+            regle = avis.regles_eliminatoires_declenchees[0]
         if regle:
             statut = "rejetee"
         elif score >= seuils["retenue"]:

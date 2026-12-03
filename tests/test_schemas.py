@@ -28,9 +28,11 @@ def test_signal_valide():
     json.loads(s.model_dump_json())
 
 
-def test_signal_extrait_trop_long_rejete():
-    with pytest.raises(Exception):
-        sample_signal(extrait_cle="voici un extrait vraiment beaucoup trop long qui depasse largement les quinze mots autorisés et invalide")
+def test_signal_extrait_trop_long_tronque():
+    # règle < 15 mots appliquée par troncature (un extrait long ne doit pas faire échouer un veilleur)
+    s = sample_signal(extrait_cle="voici un extrait vraiment beaucoup trop long qui depasse largement les quinze mots autorisés et invalide")
+    assert len(s.extrait_cle.split()) <= 15
+    assert s.extrait_cle.endswith("…")
 
 
 def test_signal_scores_bornes():

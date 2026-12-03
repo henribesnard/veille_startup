@@ -28,6 +28,17 @@ class SignalRow(Base):
     secteurs = Column(Text, default="[]")  # JSON
     pertinence_france = Column(Integer)
     force_signal = Column(Integer)
+    traite_par_cycle = Column(String, nullable=True, index=True)  # §2 : signaux non traités relus au cycle complet
+
+
+class EnvoiRapportRow(Base):
+    __tablename__ = "envois_rapport"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    date_envoi = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    statut = Column(String, default="envoye")  # envoye | echec
+    nb_destinataires = Column(Integer, default=0)
+    objet = Column(String, default="")
+    message_id = Column(String, nullable=True)
 
 
 class ThemeRow(Base):
@@ -128,6 +139,10 @@ class EtatSourceRow(Base):
 def get_engine():
     global IS_PG
     url = get_settings().database_url
+    if use_studio_memory():
+        # Mode 100 % Studio : SQLite fichier dans le conteneur (le worker est un process
+        # longue durée, partagé entre activités) ; la cadence des envois passe par StudioMemory.
+        url = "sqlite:////tmp/veille.db"
     IS_PG = url.startswith("postgresql")
     engine = create_engine(url, pool_pre_ping=True)
     if IS_PG:
@@ -185,3 +200,17 @@ def trouver_similaires(session: Session, vec: list[float], seuil: float = 0.85, 
                 out.append((row.idee_id, sim))
     out.sort(key=lambda x: x[1], reverse=True)
     return out[:top]
+
+
+def use_studio_memory() -> bool:
+    """True si la mémoire doit passer par la document_library Studio (pas de DATABASE_URL externe)."""
+    url = get_settings().database_url
+    return (not url) or url == "studio" or get_settings().studio_library_id != ""
+
+
+def get_memory():
+    """Mémoire : StudioMemory (100 % Studio) ou la couche SQL (Postgres/SQLite)."""
+    if use_studio_memory():
+        from .studio_memory import StudioMemory
+        return StudioMemory()
+    return None  # la couche SQL reste le backend par défaut

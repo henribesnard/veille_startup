@@ -1,32 +1,78 @@
 name: veille_startup
+# Planification (heures UTC ; Paris = UTC+1 en hiver, UTC+2 en été) :
+# - veille rapide quotidienne : 6h UTC = 7h Paris (hiver) / 8h Paris (été)
+# - cycle complet hebdomadaire : lundi 6h UTC = 7h Paris (hiver)
+# - envoi du rapport : tous les jours 7h UTC = 8h Paris (hiver), envoi effectif
+#   seulement si >= 3 jours depuis le dernier envoi réussi (lu en base)
 on:
   schedule:
-    - cron: "0 6 * * *"    # veille rapide quotidienne 7h (8h UTC en hiver)
-    - cron: "0 7 * * 1"    # cycle complet hebdomadaire lundi 8h
+    - cron: '0 6 * * *'    # quotidien 7h heure de Paris (hiver)
+    - cron: '0 6 * * 1'    # lundi 7h heure de Paris (hiver)
+    - cron: '0 7 * * *'    # tous les jours 8h heure de Paris (hiver) -> envoi conditionnel
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  cycle:
+  veille-quotidienne:
+    if: github.event.schedule == '0 6 * * *' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: '3.12'
       - run: pip install -r requirements.txt
-      - name: Veille quotidienne
-        if: github.event_name == "schedule"
+      - name: Veille rapide quotidienne
         env:
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}   # PostgreSQL persistant (Neon/Supabase) + pgvector
         run: python -m veille.cli quotidien
-      - name: Cycle hebdomadaire
+      - uses: actions/upload-artifact@v4
+        with:
+          name: livrables-quotidiens
+          path: outputs/
+
+  cycle-hebdomadaire:
+    if: github.event.schedule == '0 6 * * 1' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Cycle complet hebdomadaire
         env:
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -m veille.cli hebdomadaire
       - uses: actions/upload-artifact@v4
         with:
-          name: livrables
+          name: livrables-hebdomadaires
           path: outputs/
+
+  envoi-rapport:
+    if: github.event.schedule == '0 7 * * *' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Envoi du rapport (si >= 3 jours depuis le dernier envoi réussi)
+        env:
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          RAPPORT_DESTINATAIRES: ${{ secrets.RAPPORT_DESTINATAIRES }}
+        run: python -m veille.cli envoyer-rapport
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emails
+          path: outputs/emails/

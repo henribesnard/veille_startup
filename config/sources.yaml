@@ -130,9 +130,9 @@ sources:
     agent: veilleur_recherche
   # --- 3.4 Tech émergente & open source ---
   - id: github_trending
-    nom: GitHub trending
+    nom: GitHub trending (créés dans les 7 derniers jours, triés par stars)
     methode: api
-    url: https://api.github.com/search/repositories?q=created:>7days+sort:stars&per_page=30
+    url: https://api.github.com/search/repositories
     frequence: quotidien
     agent: veilleur_tech
     fetch: veille.sources.github:fetch_trending
@@ -151,19 +151,17 @@ sources:
     frequence: hebdomadaire
     agent: veilleur_financements
   - id: eic_challenges
-    nom: EIC Accelerator / Pathfinder challenges
-    methode: api
-    url: https://eic.ec.europa.eu/funding-tenders/opportunities
+    nom: EIC Accelerator / Pathfinder challenges (portail Funding & Tenders)
+    methode: web_search
+    url: https://funding.ec.europa.eu/
     frequence: hebdomadaire
     agent: veilleur_financements
-    fetch: veille.sources.cordis:fetch_eic
   - id: cordis
-    nom: CORDIS - projets financés récents
-    methode: api
-    url: https://cordis.europa.eu/api/projects?locale=fr
+    nom: CORDIS - projets financés récents (portail officiel)
+    methode: web_search
+    url: https://cordis.europa.eu/projects
     frequence: mensuel
     agent: veilleur_financements
-    fetch: veille.sources.cordis:fetch
   - id: france2030
     nom: France 2030 - appels à projets
     methode: web_search
@@ -171,12 +169,11 @@ sources:
     frequence: hebdomadaire
     agent: veilleur_financements
   - id: ted_marches
-    nom: TED - marchés publics UE
-    methode: api
-    url: https://ted.europa.eu/api/notices
+    nom: TED - avis de marchés publics UE récents
+    methode: web_search
+    url: https://ted.europa.eu
     frequence: hebdomadaire
     agent: veilleur_financements
-    fetch: veille.sources.ted:fetch
   # --- 3.6 Réglementation ---
   - id: jorf
     nom: JORF - Journal officiel (lois/décrets du jour)
@@ -186,12 +183,11 @@ sources:
     agent: veilleur_reglementation
     fetch: veille.sources.legifrance:fetch_jorf
   - id: eurlex
-    nom: EUR-Lex - actes récents UE
-    methode: api
-    url: https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX:recent
+    nom: EUR-Lex - actes récents UE (règlements/directives publiés cette semaine)
+    methode: web_search
+    url: https://eur-lex.europa.eu/browse/oj.html
     frequence: hebdomadaire
     agent: veilleur_reglementation
-    fetch: veille.sources.eurlex:fetch_recent
   - id: cnil
     nom: CNIL - décisions et recommandations récentes
     methode: rss
@@ -224,6 +220,6 @@ sources:
   - id: rss_actu
     nom: Flux actu général (AFP via web_search_premium en complément)
     methode: rss
-    url: https://www.lemonde.fr/rss/continu.xml
+    url: https://www.lemonde.fr/rss/une.xml
     frequence: quotidien
     agent: veilleur_startups

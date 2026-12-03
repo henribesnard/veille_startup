@@ -13,7 +13,10 @@ def _headers() -> dict:
 
 
 def fetch_trending(spec: SourceSpec, client: HttpClient, **params) -> list[RawItem]:
-    resp = client.client.get(spec.url, headers=_headers())
+    import datetime as _dt
+    date_ref = (_dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(days=7)).strftime("%Y-%m-%d")
+    resp = client.client.get(spec.url, headers=_headers(),
+                             params={"q": f"created:>{date_ref} sort:stars", "per_page": 30})
     items = []
     for r in resp.json().get("items", [])[:30]:
         items.append(RawItem(
@@ -26,7 +29,7 @@ def fetch_trending(spec: SourceSpec, client: HttpClient, **params) -> list[RawIt
 
 
 def fetch_hot_issues(spec: SourceSpec, client: HttpClient, **params) -> list[RawItem]:
-    q = "type:issue state:open sort:reactions-desc reactions:>50"
+    q = "type:issue state:open sort:reactions-desc reactions:>20"
     resp = client.client.get(
         "https://api.github.com/search/issues",
         headers=_headers(), params={"q": q, "per_page": 30})

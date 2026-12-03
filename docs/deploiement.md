@@ -46,3 +46,43 @@ les MCP personnalisés tournent en local/stdio (voir `veille/tools/mcp/mcp_confi
 ## Conformité
 Accès par API officielles et RSS uniquement, respect de `robots.txt` pour les pages web,
 User-Agent identifiable, aucune donnée personnelle collectée, conforme RGPD.
+
+## Base PostgreSQL persistante (obligatoire en GitHub Actions)
+
+La base SQLite d'un runner GitHub Actions est perdue à chaque exécution (pas de mémoire,
+pas de dédup). En production, utilisez une base **PostgreSQL + pgvector persistante** :
+
+1. Créez un projet gratuit sur **Neon** (neon.tech) ou **Supabase** (supabase.com).
+2. Activez l'extension `pgvector` (Neon : déjà dispo via `CREATE EXTENSION vector;` — le code
+   la crée automatiquement via pgvector si besoin).
+3. Copiez la chaîne de connexion (`postgresql://user:password@host/db?sslmode=require`).
+4. Dans GitHub : **Settings → Secrets and variables → Actions → New repository secret** :
+   nommez-la `DATABASE_URL` et collez la chaîne de connexion.
+
+En local, `DATABASE_URL=sqlite:///./veille.db` suffit pour la v1.
+
+## Secrets GitHub Actions requis
+
+| Secret | Où l'obtenir |
+|---|---|
+| `MISTRAL_API_KEY` | console.mistral.ai → API keys |
+| `DATABASE_URL` | Neon / Supabase (chaîne de connexion Postgres) |
+| `SMTP_HOST` / `SMTP_PORT` | smtp.gmail.com / 587 (ou service transactionnel) |
+| `SMTP_USER` / `SMTP_PASSWORD` | compte Gmail + **mot de passe d'application** (validation en 2 étapes requise : compte Google → Sécurité → Mots de passe des applications) |
+| `RAPPORT_DESTINATAIRES` | liste d'e-mails séparés par des virgules |
+| `PISTE_CLIENT_ID` / `PISTE_CLIENT_SECRET` (optionnel) | PISTE (api.gouv.fr) pour l'API Légifrance officielle |
+
+## 5. Docker (auto-hébergement optionnel)
+
+Inutile pour Studio (`mistral workflows deploy` construit le worker depuis le dépôt GitHub,
+sans Dockerfile). Utile pour faire tourner le worker ou le planificateur sur ton propre VPS :
+
+```bash
+docker build -t veille-startup .
+# worker Workflows (par défaut) :
+docker run --env-file .env veille-startup
+# ou planificateur autonome :
+docker run --env-file .env veille-startup python -m veille.pipeline.scheduler
+# ou un cycle à la main :
+docker run --env-file .env veille-startup python -m veille.cli hebdomadaire
+```

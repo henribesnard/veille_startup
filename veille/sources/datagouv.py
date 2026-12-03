@@ -8,8 +8,13 @@ from .base import HttpClient, RawItem, SourceSpec
 
 def fetch(spec: SourceSpec, client: HttpClient, **params) -> list[RawItem]:
     resp = client.get(spec.url, params={"page_size": 30, "sort": "-created"})
+    data = resp.json()
+    if isinstance(data, dict):  # API v2 : {"data": [...]} ; sinon erreur/rate-limit
+        data = data.get("data", [])
+    if not isinstance(data, list):
+        return []
     items = []
-    for d in resp.json()[:30]:
+    for d in data[:30]:
         items.append(RawItem(
             source_id=spec.id, title=d.get("title", ""),
             url=d.get("page", ""), text=(d.get("description") or "")[:2000],

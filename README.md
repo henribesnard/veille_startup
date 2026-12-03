@@ -69,3 +69,17 @@ en mode économie (détails : [docs/couts.md](docs/couts.md)).
 ## Conformité
 API officielles et flux RSS uniquement, `robots.txt` respecté, aucune donnée personnelle,
 RGPD. Voir [docs/deploiement.md](docs/deploiement.md).
+
+## Rapport par e-mail tous les 3 jours (§3)
+
+`python -m veille.cli envoyer-rapport [--dry-run]` : envoi SMTP (Gmail, mot de passe
+ d'application) à `RAPPORT_DESTINATAIRES`, corps HTML + texte, pièces jointes = dossiers
+ des idées retenues depuis le dernier envoi. Cadence : déclenchement quotidien à 8h
+ (heure de Paris), envoi effectif seulement si ≥ 3 jours depuis le dernier envoi réussi
+ (table `envois_rapport`) ; un cycle complet est lancé avant l'envoi si nécessaire.
+ `--dry-run` écrit le `.eml` dans `outputs/emails/` sans envoyer. 3 tentatives en cas d'échec.
+
+## Vérification des sources
+
+`python -m veille.cli check-sources` : état OK / VIDE / ERREUR de chaque source du registre
+avec nombre d'items et message d'erreur (aucun échec masqué).

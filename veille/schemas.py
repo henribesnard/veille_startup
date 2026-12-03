@@ -39,8 +39,11 @@ class Signal(BaseModel):
     @field_validator("extrait_cle")
     @classmethod
     def extrait_max_15_mots(cls, v: str) -> str:
-        if len(v.split()) > 15:
-            raise ValueError("extrait_cle doit faire moins de 15 mots")
+        # r\u00e8gle < 15 mots appliqu\u00e9e par troncature (et non par rejet) : un extrait trop long
+        # ne doit pas faire \u00e9chouer tout un veilleur apr\u00e8s ses tentatives.
+        mots = v.split()
+        if len(mots) > 14:
+            return " ".join(mots[:14]) + " \u2026"
         return v
 
 
@@ -76,7 +79,7 @@ class CritereNote(BaseModel):
 class Evaluation(BaseModel):
     idee_id: str
     analyste: str
-    problematique: CritereNote | None = None
+    probleme: CritereNote | None = None
     marche: CritereNote | None = None
     paiement: CritereNote | None = None
     timing: CritereNote | None = None
@@ -89,17 +92,30 @@ class Evaluation(BaseModel):
     synthese: str = ""
 
 
+REGLES_ELIMINATOIRES = [
+    "marche_non_solvable",
+    "concurrent_dominant_deja_positionne_fr",
+    "activite_illegale",
+    "dependance_totale_plateforme",
+    "aucune_preuve_du_probleme",
+]
+
+
 class AvisContra(BaseModel):
     idee_id: str
     raisons_echec: list[str]
     post_mortems: list[str] = Field(default_factory=list)
     dependances: list[str] = Field(default_factory=list)
     verdict_contra: str
+    regles_eliminatoires_declenchees: list[Literal[
+        "marche_non_solvable", "concurrent_dominant_deja_positionne_fr",
+        "activite_illegale", "dependance_totale_plateforme",
+        "aucune_preuve_du_probleme"]] = Field(default_factory=list)
 
 
 class Verdict(BaseModel):
     idee_id: str
-    statut: Literal["retenue", "a_surveiller", "rejetee"]
+    statut: Literal["retenue", "a_surveiller", "rejetee", "donnees_insuffisantes"]
     score: float
     notes: dict[str, CritereNote] = Field(default_factory=dict)
     regle_eliminatoire: str | None = None

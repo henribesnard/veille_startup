@@ -1,0 +1,12 @@
+[project]
+name = "veille-worker"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "mistralai-workflows==3.20.0",
+  "mistralai-workflows-plugins-mistralai==3.20.0",
+  "mistralai==3.11.0",
+  "mistralai-agents==1.1.3",
+  # le package veille (racine du dépôt) :
+  "veille @ file://../../../",
+]
