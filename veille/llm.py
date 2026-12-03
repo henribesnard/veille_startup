@@ -106,7 +106,7 @@ class LLMClient:
                 self.usage.add_tokens(0, len(txt.split()))
             return txt
         from mistralai.client import Mistral
-        client = Mistral(api_key=s.mistral_api_key, timeout=600.0)
+        client = Mistral(api_key=s.mistral_api_key, timeout_ms=600_000)
         res = _chat_complete_avec_retry(client, model, [
             {"role": "system", "content": system}, {"role": "user", "content": user}])
         msg = res.choices[0].message.content
@@ -120,7 +120,7 @@ class LLMClient:
         if s.veille_llm_mode == "stub":
             return [_stub_embed(t, s.embedding_dim) for t in texts]
         from mistralai.client import Mistral
-        client = Mistral(api_key=s.mistral_api_key, timeout=600.0)
+        client = Mistral(api_key=s.mistral_api_key, timeout_ms=600_000)
         res = client.embeddings.create(model=s.model_embed, inputs=texts)
         return [d.embedding for d in res.data]
 
@@ -146,7 +146,7 @@ class LLMClient:
     def _complete_chat(self, system: str, user: str, schema: type[T], model: str) -> T:
         from mistralai.client import Mistral
         s = get_settings()
-        client = Mistral(api_key=s.mistral_api_key, timeout=600.0)
+        client = Mistral(api_key=s.mistral_api_key, timeout_ms=600_000)
         res = _chat_complete_avec_retry(
             client, model,
             [{"role": "system", "content": system}, {"role": "user", "content": user}],
