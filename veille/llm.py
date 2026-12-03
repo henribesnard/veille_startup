@@ -54,7 +54,10 @@ def _chat_complete_avec_retry(client, model: str, messages: list, response_forma
             return client.chat.complete(**kw)
         except Exception as e:
             msg = str(e)
-            transitoire = any(t in msg for t in ("429", "500", "502", "503", "504", "520", "529")) or "rate" in msg.lower()
+            cls = type(e).__name__.lower()
+            transitoire = (any(t in msg for t in ("429", "500", "502", "503", "504", "520", "529"))
+                           or "rate" in msg.lower()
+                           or "timeout" in cls or "transporterror" in cls or "connecterror" in cls)
             if not transitoire or essai == max_essais - 1:
                 raise
             time.sleep(min(60.0, 5.0 * 2 ** essai))
@@ -103,7 +106,7 @@ class LLMClient:
                 self.usage.add_tokens(0, len(txt.split()))
             return txt
         from mistralai.client import Mistral
-        client = Mistral(api_key=s.mistral_api_key)
+        client = Mistral(api_key=s.mistral_api_key, timeout=600.0)
         res = _chat_complete_avec_retry(client, model, [
             {"role": "system", "content": system}, {"role": "user", "content": user}])
         msg = res.choices[0].message.content
@@ -117,7 +120,7 @@ class LLMClient:
         if s.veille_llm_mode == "stub":
             return [_stub_embed(t, s.embedding_dim) for t in texts]
         from mistralai.client import Mistral
-        client = Mistral(api_key=s.mistral_api_key)
+        client = Mistral(api_key=s.mistral_api_key, timeout=600.0)
         res = client.embeddings.create(model=s.model_embed, inputs=texts)
         return [d.embedding for d in res.data]
 
@@ -143,7 +146,7 @@ class LLMClient:
     def _complete_chat(self, system: str, user: str, schema: type[T], model: str) -> T:
         from mistralai.client import Mistral
         s = get_settings()
-        client = Mistral(api_key=s.mistral_api_key)
+        client = Mistral(api_key=s.mistral_api_key, timeout=600.0)
         res = _chat_complete_avec_retry(
             client, model,
             [{"role": "system", "content": system}, {"role": "user", "content": user}],

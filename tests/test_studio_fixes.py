@@ -124,3 +124,25 @@ def test_chat_retry_sur_erreur_transitoire(monkeypatch):
         pass
     assert fatal.n == 1
     get_settings.cache_clear()
+
+
+def test_chat_retry_sur_read_timeout(monkeypatch):
+    """Un ReadTimeout (génération longue) est transitoire : retenté."""
+    from types import SimpleNamespace
+    from veille.llm import _chat_complete_avec_retry
+
+    class TimeoutThenOk:
+        def __init__(self):
+            self.n = 0
+        def complete(self, **kw):
+            self.n += 1
+            if self.n == 1:
+                raise TimeoutError("The read operation timed out")
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="ok"))],
+                                   usage=None)
+
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    t = TimeoutThenOk()
+    res = _chat_complete_avec_retry(SimpleNamespace(chat=t), "m", [])
+    assert t.n == 2
+    assert res.choices[0].message.content == "ok"
