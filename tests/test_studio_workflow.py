@@ -42,3 +42,12 @@ def test_workflow_execution_timeout_4h():
     import worker.workflows.veille_cycle as vc
     src = Path(vc.__file__).read_text(encoding="utf-8")
     assert "execution_timeout=datetime.timedelta(hours=4)" in src
+
+
+def test_activities_sans_retry_temporal():
+    """retry_policy_max_attempts=1 : un cycle de 70 min ne doit pas \u00eatre rejou\u00e9 3 fois."""
+    import worker.workflows.veille_cycle as vc
+    src = Path(vc.__file__).read_text(encoding="utf-8")
+    for act in ("veille-quotidienne", "cycle-complet", "cycle-mensuel", "envoi-rapport-gmail"):
+        assert f'name="{act}"' in src
+    assert src.count("retry_policy_max_attempts=1") >= 4  # 4 activités (+ le commentaire)

@@ -25,9 +25,11 @@ from mistralai.workflows.plugins.mistralai.connectors import ToolCallClient, con
 gmail_connector = connector("gmail")  # nom exact du connecteur Studio
 
 
+# retry_policy_max_attempts=1 : ne PAS rejouer un cycle de 70 min 3 fois (le schedule reprend).
 # start_to_close_timeout explicite : le d\u00e9faut SDK est de 300 s, trop court pour un
 # cycle complet (veille + analyse + dossiers) qui d\u00e9passe 15 min et se fait annuler.
-@workflows.activity(name="veille-quotidienne", start_to_close_timeout=datetime.timedelta(minutes=45))
+@workflows.activity(name="veille-quotidienne", start_to_close_timeout=datetime.timedelta(minutes=45),
+                     retry_policy_max_attempts=1)
 async def activite_quotidien() -> dict:
     from veille.pipeline.cycles import cycle_quotidien
     # le package veille est sync (asyncio.run interne) : on l'exécute dans un thread
@@ -35,19 +37,22 @@ async def activite_quotidien() -> dict:
     return await asyncio.to_thread(cycle_quotidien)
 
 
-@workflows.activity(name="cycle-complet", start_to_close_timeout=datetime.timedelta(hours=2))
+@workflows.activity(name="cycle-complet", start_to_close_timeout=datetime.timedelta(hours=2),
+                     retry_policy_max_attempts=1)
 async def activite_hebdomadaire() -> dict:
     from veille.pipeline.cycles import cycle_hebdomadaire
     return await asyncio.to_thread(cycle_hebdomadaire)
 
 
-@workflows.activity(name="cycle-mensuel", start_to_close_timeout=datetime.timedelta(hours=3))
+@workflows.activity(name="cycle-mensuel", start_to_close_timeout=datetime.timedelta(hours=3),
+                     retry_policy_max_attempts=1)
 async def activite_mensuel() -> dict:
     from veille.pipeline.cycles import cycle_mensuel
     return await asyncio.to_thread(cycle_mensuel)
 
 
-@workflows.activity(name="envoi-rapport-gmail", start_to_close_timeout=datetime.timedelta(minutes=60))
+@workflows.activity(name="envoi-rapport-gmail", start_to_close_timeout=datetime.timedelta(minutes=60),
+                     retry_policy_max_attempts=1)
 async def activite_rapport(
     destinataires: str,
     gmail: ToolCallClient = Depends(gmail_connector),

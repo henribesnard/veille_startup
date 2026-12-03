@@ -39,6 +39,28 @@ class Usage:
                 + self.appels_web_search * s.cout_web_search_eur)
 
 
+
+
+def _chat_complete_avec_retry(client, model: str, messages: list, response_format: dict | None = None,
+                              max_essais: int = 4) -> Any:
+    """Retry avec backoff sur les erreurs transitoires de l'API (429, 5xx, Cloudflare 520) :
+    un 520 ne doit pas tuer un cycle de 70 min."""
+    import time
+    for essai in range(max_essais):
+        try:
+            kw: dict[str, Any] = {"model": model, "messages": messages}
+            if response_format is not None:
+                kw["response_format"] = response_format
+            return client.chat.complete(**kw)
+        except Exception as e:
+            msg = str(e)
+            transitoire = any(t in msg for t in ("429", "500", "502", "503", "504", "520", "529")) or "rate" in msg.lower()
+            if not transitoire or essai == max_essais - 1:
+                raise
+            time.sleep(min(60.0, 5.0 * 2 ** essai))
+    raise RuntimeError("jamais atteint")
+
+
 class BudgetDepasse(Exception):
     pass
 
@@ -82,7 +104,7 @@ class LLMClient:
             return txt
         from mistralai.client import Mistral
         client = Mistral(api_key=s.mistral_api_key)
-        res = client.chat.complete(model=model, messages=[
+        res = _chat_complete_avec_retry(client, model, [
             {"role": "system", "content": system}, {"role": "user", "content": user}])
         msg = res.choices[0].message.content
         if res.usage:
@@ -122,9 +144,9 @@ class LLMClient:
         from mistralai.client import Mistral
         s = get_settings()
         client = Mistral(api_key=s.mistral_api_key)
-        res = client.chat.complete(
-            model=model,
-            messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+        res = _chat_complete_avec_retry(
+            client, model,
+            [{"role": "system", "content": system}, {"role": "user", "content": user}],
             response_format={"type": "json_schema", "json_schema": {
                 "name": schema.__name__, "schema": schema.model_json_schema(), "strict": True}},
         )
