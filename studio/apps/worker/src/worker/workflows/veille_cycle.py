@@ -22,7 +22,7 @@ from mistralai.workflows.plugins.mistralai.connectors import ToolCallClient, con
 
 # Slot connecteur : le nom doit correspondre au connecteur enregistré dans Studio
 # (l'utilisateur a ajouté son Gmail dans les connecteurs du workspace).
-gmail_connector = connector("gmail")  # nom exact du connecteur Studio
+gmail_connector = connector("gmail", run_as="executor")  # credentials user du connecteur Studio (pas le SA du déploiement)
 
 
 # retry_policy_max_attempts=1 : ne PAS rejouer un cycle de 70 min 3 fois (le schedule reprend).
