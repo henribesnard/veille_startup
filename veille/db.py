@@ -139,6 +139,10 @@ class EtatSourceRow(Base):
 def get_engine():
     global IS_PG
     url = get_settings().database_url
+    if use_studio_memory():
+        # Mode 100 % Studio : SQLite fichier dans le conteneur (le worker est un process
+        # longue durée, partagé entre activités) ; la cadence des envois passe par StudioMemory.
+        url = "sqlite:////tmp/veille.db"
     IS_PG = url.startswith("postgresql")
     engine = create_engine(url, pool_pre_ping=True)
     if IS_PG:

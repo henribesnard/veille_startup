@@ -28,6 +28,50 @@ log = logging.getLogger("veille.email")
 INTERVALLE_JOURS = 3
 
 
+def _envoyer_ou_dry_run(c: dict, depuis, s, dry_run: bool, mem=None) -> dict:
+    from datetime import datetime, timezone
+    date_str = datetime.now(timezone.utc).strftime("%d/%m/%Y")
+    n_ret = len(c["retenues"])
+    n_surv = sum(1 for v in c["verdicts"] if v.statut == "a_surveiller")
+    objet = f"[Veille startups] Rapport du {date_str} — {n_ret} idées retenues, {n_surv} à surveiller"
+    destinataires = [d.strip() for d in s.rapport_destinataires.split(",") if d.strip()]
+    if not destinataires:
+        return {"statut": "echec", "raison": "RAPPORT_DESTINATAIRES vide"}
+    msg = EmailMessage()
+    msg["Subject"] = objet
+    msg["From"] = s.smtp_user or "veille-startup"
+    msg["To"] = ", ".join(destinataires)
+    msg.set_content(_corps_texte(c, date_str))
+    msg.add_alternative(_corps_html(c, date_str), subtype="html")
+    if dry_run:
+        outdir = ROOT / s.outputs_dir / "emails"
+        outdir.mkdir(parents=True, exist_ok=True)
+        path = outdir / f"rapport_{date_str.replace('/', '-')}.eml"
+        path.write_bytes(msg.as_bytes())
+        if mem is not None:
+            mem.add_envoi("dry-run", objet)
+        return {"statut": "dry-run", "fichier": str(path), "objet": objet,
+                "destinataires": destinataires, "idees_retenues": n_ret}
+    dernier_err = None
+    for tentative in range(1, 4):
+        try:
+            with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=30) as smtp:
+                smtp.starttls()
+                smtp.login(s.smtp_user, s.smtp_password)
+                smtp.send_message(msg)
+            if mem is not None:
+                mem.add_envoi("envoye", objet)
+            return {"statut": "envoye", "objet": objet, "destinataires": destinataires,
+                    "tentative": tentative, "date": datetime.now(timezone.utc).isoformat()}
+        except Exception as e:
+            dernier_err = str(e)
+            log.error("Échec envoi rapport (tentative %d/3) : %s", tentative, e)
+            time.sleep(10 * tentative)
+    if mem is not None:
+        mem.add_envoi("echec", objet)
+    return {"statut": "echec", "erreur": dernier_err}
+
+
 def dernier_envoi_reussi(session) -> datetime | None:
     row = session.execute(
         select(db.EnvoiRapportRow)
@@ -113,6 +157,23 @@ def _corps_texte(c: dict, date_str: str) -> str:
 
 def envoyer_rapport(dry_run: bool = False) -> dict:
     s = get_settings()
+    if db.use_studio_memory():
+        from ..studio_memory import StudioMemory
+        mem = StudioMemory()
+        depuis = mem.dernier_envoi_reussi()
+        if not au_moins_3_jours_depuis(None, depuis):
+            return {"statut": "reporte", "raison": f"dernier envoi il y a moins de {INTERVALLE_JOURS} jours",
+                    "dernier_envoi": depuis.isoformat() if depuis else None}
+        if depuis is None:
+            from ..pipeline.cycles import cycle_hebdomadaire
+            cycle_hebdomadaire()
+        engine = db.get_engine()
+        session = db.get_session(engine)
+        try:
+            c = _collecter_contenu(session, depuis)
+        finally:
+            session.close()
+        return _envoyer_ou_dry_run(c, depuis, s, dry_run, mem)
     engine = db.get_engine()
     session = db.get_session(engine)
     try:
