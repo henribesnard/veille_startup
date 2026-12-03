@@ -146,3 +146,35 @@ def test_chat_retry_sur_read_timeout(monkeypatch):
     res = _chat_complete_avec_retry(SimpleNamespace(chat=t), "m", [])
     assert t.n == 2
     assert res.choices[0].message.content == "ok"
+
+
+def test_chat_structured_retry_sur_json_tronque(monkeypatch):
+    """Une r\u00e9ponse JSON tronqu\u00e9e (EOF while parsing) doit \u00eatre retent\u00e9e."""
+    import json
+    from types import SimpleNamespace
+    from veille.llm import LLMClient
+    from veille.config import get_settings
+    from veille import schemas
+
+    bon = schemas.Evaluation(idee_id="i1", analyste="a").model_dump_json()
+
+    class TruncatedThenOk:
+        def __init__(self):
+            self.n = 0
+        def complete(self, **kw):
+            self.n += 1
+            content = '{"idee_id": "i1", "ana' if self.n == 1 else bon
+            return SimpleNamespace(
+                choices=[SimpleNamespace(message=SimpleNamespace(content=content))],
+                usage=SimpleNamespace(prompt_tokens=1, completion_tokens=1))
+
+    from mistralai.client import Mistral
+    monkeypatch.setenv("VEILLE_LLM_MODE", "chat")
+    get_settings.cache_clear()
+    chat = TruncatedThenOk()
+    monkeypatch.setattr(Mistral, "__init__", lambda self, **kw: setattr(self, "chat", SimpleNamespace(complete=chat.complete)))
+    llm = LLMClient()
+    out = llm.complete_structured("sys", "user", schemas.Evaluation)
+    assert chat.n == 2
+    assert out.idee_id == "i1"
+    get_settings.cache_clear()

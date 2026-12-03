@@ -145,17 +145,23 @@ class LLMClient:
 
     def _complete_chat(self, system: str, user: str, schema: type[T], model: str) -> T:
         from mistralai.client import Mistral
+        from pydantic import ValidationError
         s = get_settings()
         client = Mistral(api_key=s.mistral_api_key, timeout_ms=600_000)
-        res = _chat_complete_avec_retry(
-            client, model,
-            [{"role": "system", "content": system}, {"role": "user", "content": user}],
-            response_format={"type": "json_schema", "json_schema": {
-                "name": schema.__name__, "schema": schema.model_json_schema(), "strict": True}},
-        )
-        if res.usage:
-            self.usage.add_tokens(res.usage.prompt_tokens, res.usage.completion_tokens)
-        return schema.model_validate_json(_extract_json(_content_to_str(res.choices[0].message.content)))
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+        rf = {"type": "json_schema", "json_schema": {
+            "name": schema.__name__, "schema": schema.model_json_schema(), "strict": True}}
+        # retry aussi sur JSON tronqué/invalide (réponse coupée par max_tokens ou 520 tronqué)
+        dernier: Exception | None = None
+        for _ in range(3):
+            res = _chat_complete_avec_retry(client, model, messages, response_format=rf)
+            if res.usage:
+                self.usage.add_tokens(res.usage.prompt_tokens, res.usage.completion_tokens)
+            try:
+                return schema.model_validate_json(_extract_json(_content_to_str(res.choices[0].message.content)))
+            except (ValidationError, ValueError) as e:
+                dernier = e
+        raise dernier  # type: ignore[misc]
 
 
 def _content_to_str(content: Any) -> str:
