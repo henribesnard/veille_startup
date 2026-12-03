@@ -25,6 +25,8 @@ STATE_DOC = "STATE"
 
 def _client():
     from mistralai.client import Mistral
+    from .config import ensure_mistral_key
+    ensure_mistral_key()
     return Mistral(api_key=get_settings().mistral_api_key or None)
 
 

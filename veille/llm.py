@@ -17,7 +17,7 @@ from typing import Any, TypeVar
 
 from pydantic import BaseModel
 
-from .config import get_settings
+from .config import ensure_mistral_key, get_settings
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -48,6 +48,7 @@ class LLMClient:
     usage: Usage = field(default_factory=Usage)
 
     def complete_structured(self, system: str, user: str, schema: type[T], model: str | None = None, avec_web: bool = True) -> T:
+        ensure_mistral_key()
         s = get_settings()
         mode = s.veille_llm_mode
         model = model or s.model_analyse
@@ -58,6 +59,7 @@ class LLMClient:
         return self._complete_chat(system, user, schema, model)
 
     def complete_text(self, system: str, user: str, model: str | None = None) -> str:
+        ensure_mistral_key()
         s = get_settings()
         mode = s.veille_llm_mode
         model = model or s.model_analyse
@@ -88,6 +90,7 @@ class LLMClient:
         return msg or ""
 
     def embed(self, texts: list[str]) -> list[list[float]]:
+        ensure_mistral_key()
         s = get_settings()
         if s.veille_llm_mode == "stub":
             return [_stub_embed(t, s.embedding_dim) for t in texts]

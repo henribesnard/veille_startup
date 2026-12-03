@@ -15,7 +15,8 @@ if TYPE_CHECKING:
 
 def _mistral_client():
     from mistralai.client import Mistral
-    from ..config import get_settings
+    from ..config import ensure_mistral_key, get_settings
+    ensure_mistral_key()
     return Mistral(api_key=get_settings().mistral_api_key)
 
 

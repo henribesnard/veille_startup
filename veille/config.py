@@ -12,12 +12,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def _ensure_mistral_key() -> None:
-    """En environnement managé (worker Studio), la clé n'est pas en env mais montée en
-    fichier de token de service account : on la recopie dans MISTRAL_API_KEY."""
+def ensure_mistral_key() -> None:
+    """En environnement managé (worker Studio), la clé est montée en fichier de token de
+    service account (rotatif) : on le relit à CHAQUE appel pour suivre les rotations."""
     import os
-    if os.environ.get("MISTRAL_API_KEY"):
-        return
     for path in ("/var/run/cr/tokens/mistral", "/var/run/secrets/mistral/api_key"):
         try:
             tok = Path(path).read_text(encoding="utf-8").strip()
@@ -28,6 +26,7 @@ def _ensure_mistral_key() -> None:
             continue
 
 
+_ensure_mistral_key = ensure_mistral_key
 _ensure_mistral_key()
 
 
