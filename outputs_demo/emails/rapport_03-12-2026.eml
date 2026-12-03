@@ -1,0 +1,78 @@
+Subject: [Veille startups] Rapport du 03/12/2026 =?utf-8?b?4oCUIDEgaWTDqWVz?=
+ retenues, 0 =?utf-8?q?=C3=A0?= surveiller
+From:
+To: test@example.com
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============5990576778782676115=="
+
+--===============5990576778782676115==
+Content-Type: multipart/alternative;
+ boundary="===============6868276911323464912=="
+
+--===============6868276911323464912==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Rapport de veille startups =E2=80=94 03/12/2026
+
+Id=C3=A9es retenues : 1 ; =C3=A0 surveiller : 0 ; rejet=C3=A9es : 0.
+- stub-nom_provisoire (score 0.0, ) : outputs_demo/dossiers/hebdo-20261203-06=
+1603-6f9e95_ide_7e8ee8c2671e.md
+Signal fort : Les PME fran=C3=A7aises ne savent pas comment se pr=C3=A9parer =
+=C3=A0 la facturation =C3=A9lectronique obligatoire =E2=80=94 https://example=
+.org/stub
+Signal fort : Calendrier facturation =C3=A9lectronique 2026-2027 confirm=C3=
+=A9 par d=C3=A9cret =E2=80=94 https://example.org/stub
+Signal fort : Forte croissance des outils de conformit=C3=A9 CSRD pour PME eu=
+rop=C3=A9ennes =E2=80=94 https://example.org/stub
+Signal fort : Nouvel appel =C3=A0 projets France 2030 sur la souverainet=C3=
+=A9 num=C3=A9rique des PME =E2=80=94 https://example.org/stub
+Signal fort : Les PME fran=C3=A7aises ne savent pas comment se pr=C3=A9parer =
+=C3=A0 la facturation =C3=A9lectronique obligatoire =E2=80=94 https://example=
+.org/stub
+Co=C3=BBt p=C3=A9riode : 0.0 =E2=82=AC (0 tokens, 0 web).
+
+--===============6868276911323464912==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<h2>Rapport de veille startups =E2=80=94 03/12/2026</h2>
+<p><b>Synth=C3=A8se :</b> 1 id=C3=A9e(s) retenue(s), 0 =C3=A0 surveiller, 0 r=
+ejet=C3=A9e(s) depuis le dernier envoi. Co=C3=BBt de la p=C3=A9riode : 0.0 =
+=E2=82=AC (0 tokens, 0 recherches web).</p>
+<h3>Id=C3=A9es retenues</h3><table border=3D'1' cellpadding=3D'4'><tr><th>Nom=
+</th><th>Secteur</th><th>Score</th><th>Pitch</th></tr>
+<tr><td>stub-nom_provisoire</td><td></td><td>0.0</td><td>outputs_demo/dossier=
+s/hebdo-20261203-061603-6f9e95_ide_7e8ee8c2671e.md</td></tr>
+</table>
+<h3>5 signaux forts de la p=C3=A9riode</h3><ul>
+<li><a href=3D'https://example.org/stub'>Les PME fran=C3=A7aises ne savent pa=
+s comment se pr=C3=A9parer =C3=A0 la facturation =C3=A9lectronique obligatoir=
+e</a> (stub_veilleur_besoins)</li>
+<li><a href=3D'https://example.org/stub'>Calendrier facturation =C3=A9lectron=
+ique 2026-2027 confirm=C3=A9 par d=C3=A9cret</a> (stub_veilleur_besoins)</li>
+<li><a href=3D'https://example.org/stub'>Forte croissance des outils de confo=
+rmit=C3=A9 CSRD pour PME europ=C3=A9ennes</a> (stub_veilleur_besoins)</li>
+<li><a href=3D'https://example.org/stub'>Nouvel appel =C3=A0 projets France 2=
+030 sur la souverainet=C3=A9 num=C3=A9rique des PME</a> (stub_veilleur_besoin=
+s)</li>
+<li><a href=3D'https://example.org/stub'>Les PME fran=C3=A7aises ne savent pa=
+s comment se pr=C3=A9parer =C3=A0 la facturation =C3=A9lectronique obligatoir=
+e</a> (stub_veilleur_startups)</li>
+</ul>
+<p>Co=C3=BBt p=C3=A9riode : 0.0 =E2=82=AC =E2=80=94 0 tokens =E2=80=94 0 rech=
+erches web.</p>
+
+--===============6868276911323464912==--
+
+--===============5990576778782676115==
+Content-Type: text/markdown
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment;
+ filename="hebdo-20261203-061603-6f9e95_ide_7e8ee8c2671e.md"
+MIME-Version: 1.0
+
+W21vZGUgc3R1Yl0gcsOpcG9uc2Ugc2ltdWzDqWUu
+
+--===============5990576778782676115==--
