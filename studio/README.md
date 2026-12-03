@@ -55,19 +55,19 @@ récupère un `ToolCallClient` injecté et appelle `gmail.send` (repli `gmail.co
 Dans Studio : Connectors → vérifier que **Gmail** est connecté au compte voulu, et
 pré-autoriser l'envoi ("Always allow" pour les tâches planifiées).
 
-## 100 % Studio, sans DATABASE_URL (mémoire dans la document_library)
+## Mémoire dans le worker managé (100 % Studio, sans base externe)
 
-Oui, c'est possible : pose `DATABASE_URL=studio` (ou laisse vide) dans les secrets Studio.
-La mémoire passe alors par la **document_library du workspace** (bibliothèque
-« veille-startup-memoire », créée automatiquement) :
+Dans le worker managé Studio, aucune base externe n'est nécessaire : la mémoire est un
+fichier SQLite dans le conteneur (`DATABASE_URL=sqlite:////tmp/veille.db` dans le Dockerfile).
+Le worker étant un process longue durée, ce fichier est partagé entre toutes les activités
+et persiste entre les exécutions (signaux, idées, verdicts, coûts, table `envois_rapport`
+pour la cadence de 3 jours, dédup vectorielle par cosinus sur les embeddings `mistral-embed`).
 
-- signaux, idées, verdicts, coûts, envois = documents JSON dans la bibliothèque ;
-- dédup vectorielle des idées via `mistral-embed` (embeddings stockés dans le document,
-  cosinus calculé côté worker) — plus besoin de pgvector ;
-- cadence des envois (dernier envoi réussi) = document d'état dans la même bibliothèque.
-
-Aucun secret supplémentaire : la clé du workspace Studio suffit. (Le SQL/Postgres reste
-utile uniquement si tu veux requêter l'historique en SQL ou héberger toi-même.)
+À noter : la **document_library** (`beta.libraries`, utilisée par `veille/studio_memory.py` quand
+`DATABASE_URL=studio`) renvoie **401 "User id is required"** avec le token de service account
+du worker managé. Elle reste utilisable avec une clé API utilisateur classique (exécution
+locale ou self-hosted), mais pas depuis le déploiement managé. Aucun secret supplémentaire
+n'est requis dans tous les cas.
 
 ## À quoi servent les tokens d'API externes (optionnels)
 
