@@ -46,14 +46,14 @@ class BudgetDepasse(Exception):
 class LLMClient:
     usage: Usage = field(default_factory=Usage)
 
-    def complete_structured(self, system: str, user: str, schema: type[T], model: str | None = None) -> T:
+    def complete_structured(self, system: str, user: str, schema: type[T], model: str | None = None, avec_web: bool = True) -> T:
         s = get_settings()
         mode = s.veille_llm_mode
         model = model or s.model_analyse
         if mode == "stub":
             return _stub_complete(schema)
         if mode == "agents":
-            return self._complete_agents(system, user, schema, model)
+            return self._complete_agents(system, user, schema, model, avec_web=avec_web)
         return self._complete_chat(system, user, schema, model)
 
     def complete_text(self, system: str, user: str, model: str | None = None) -> str:
@@ -65,10 +65,17 @@ class LLMClient:
         if mode == "agents":
             import asyncio
             from mistralai import agents
-            agent = agents.Agent(model=model, instructions=system)
+            from .agents.tools import outils_web_pour_agents, lier_usage
+            lier_usage(self.usage)
+            agent = agents.Agent(model=model, instructions=system, tools=outils_web_pour_agents())
             result = asyncio.run(agent.run(user))
             txt = getattr(result, "text", str(result))
-            self.usage.add_tokens(0, len(txt.split()))
+            u = getattr(result, "usage", None)
+            if u is not None:
+                self.usage.add_tokens(getattr(u, "prompt_tokens", 0) or 0,
+                                      getattr(u, "completion_tokens", 0) or 0)
+            else:
+                self.usage.add_tokens(0, len(txt.split()))
             return txt
         from mistralai.client import Mistral
         client = Mistral(api_key=s.mistral_api_key)
