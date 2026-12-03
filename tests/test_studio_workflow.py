@@ -51,3 +51,12 @@ def test_activities_sans_retry_temporal():
     for act in ("veille-quotidienne", "cycle-complet", "cycle-mensuel", "envoi-rapport-gmail"):
         assert f'name="{act}"' in src
     assert src.count("retry_policy_max_attempts=1") >= 4  # 4 activités (+ le commentaire)
+
+
+def test_workflow_declare_uses_connectors_gmail():
+    """Le slot connecteur doit \u00eatre d\u00e9clar\u00e9 via @uses_connectors sur la classe,
+    sinon ConnectorError 'not resolved' \u00e0 l'appel gmail."""
+    import worker.workflows.veille_cycle as vc
+    src = Path(vc.__file__).read_text(encoding="utf-8")
+    assert "@uses_connectors(gmail_connector)" in src
+    assert "uses_connectors" in src.split("class VeilleStartupCycle")[0]

@@ -18,7 +18,7 @@ from typing import Literal
 
 import mistralai.workflows as workflows
 from mistralai.workflows import Depends
-from mistralai.workflows.plugins.mistralai.connectors import ToolCallClient, connector
+from mistralai.workflows.plugins.mistralai.connectors import ToolCallClient, connector, uses_connectors
 
 # Slot connecteur : le nom doit correspondre au connecteur enregistré dans Studio
 # (l'utilisateur a ajouté son Gmail dans les connecteurs du workspace).
@@ -112,6 +112,7 @@ async def activite_rapport(
 
 # execution_timeout explicite : le d\u00e9faut SDK est de 3600 s, trop court pour un cycle
 # hebdo complet (veille + 6 analystes + dossiers) qui d\u00e9passe 1 h.
+@uses_connectors(gmail_connector)
 @workflows.workflow.define(
     name="veille-startup-cycle",
     execution_timeout=datetime.timedelta(hours=4),
