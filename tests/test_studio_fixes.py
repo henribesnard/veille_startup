@@ -68,3 +68,14 @@ def test_chat_structured_avec_chunks(monkeypatch):
     out = LLMClient().complete_structured("sys", "user", schemas.Signal)
     assert out.signal_id == "s-chunk"
     get_settings.cache_clear()
+
+
+def test_extrait_cle_tronque_au_lieu_de_rejeter():
+    from veille.schemas import Signal
+    from datetime import datetime, timezone
+    long_extrait = " ".join(["mot"] * 30)
+    s = Signal(signal_id="x", source="src", url="https://x", date_publication=datetime.now(timezone.utc),
+               type="tendance", resume="r", extrait_cle=long_extrait,
+               secteurs=[], pertinence_france=3, force_signal=3)
+    assert len(s.extrait_cle.split()) <= 15
+    assert s.extrait_cle.endswith("\u2026")

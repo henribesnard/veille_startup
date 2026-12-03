@@ -105,8 +105,11 @@ async def activite_rapport(
             "destinataires": to, "idees_retenues": n_ret}
 
 
+# execution_timeout explicite : le d\u00e9faut SDK est de 3600 s, trop court pour un cycle
+# hebdo complet (veille + 6 analystes + dossiers) qui d\u00e9passe 1 h.
 @workflows.workflow.define(
     name="veille-startup-cycle",
+    execution_timeout=datetime.timedelta(hours=4),
     workflow_display_name="Veille startups — cycle multi-agents",
     workflow_description=(
         "Veille stratégique FR/UE → signaux → idées → validation (comité) → dossiers, "

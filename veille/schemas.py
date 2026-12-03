@@ -39,8 +39,11 @@ class Signal(BaseModel):
     @field_validator("extrait_cle")
     @classmethod
     def extrait_max_15_mots(cls, v: str) -> str:
-        if len(v.split()) > 15:
-            raise ValueError("extrait_cle doit faire moins de 15 mots")
+        # r\u00e8gle < 15 mots appliqu\u00e9e par troncature (et non par rejet) : un extrait trop long
+        # ne doit pas faire \u00e9chouer tout un veilleur apr\u00e8s ses tentatives.
+        mots = v.split()
+        if len(mots) > 14:
+            return " ".join(mots[:14]) + " \u2026"
         return v
 
 

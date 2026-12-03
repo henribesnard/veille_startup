@@ -35,3 +35,10 @@ def test_activities_timeouts_suffisants():
     assert 'name="cycle-mensuel", start_to_close_timeout=datetime.timedelta(hours=3)' in src
     assert 'name="veille-quotidienne", start_to_close_timeout=datetime.timedelta(minutes=45)' in src
     assert 'name="envoi-rapport-gmail", start_to_close_timeout=datetime.timedelta(minutes=60)' in src
+
+
+def test_workflow_execution_timeout_4h():
+    """Le d\u00e9faut execution_timeout=3600s coupait le cycle hebdo \u00e0 1 h."""
+    import worker.workflows.veille_cycle as vc
+    src = Path(vc.__file__).read_text(encoding="utf-8")
+    assert "execution_timeout=datetime.timedelta(hours=4)" in src
