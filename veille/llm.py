@@ -95,12 +95,23 @@ class LLMClient:
         res = client.embeddings.create(model=s.model_embed, inputs=texts)
         return [d.embedding for d in res.data]
 
-    def _complete_agents(self, system: str, user: str, schema: type[T], model: str) -> T:
+    def _complete_agents(self, system: str, user: str, schema: type[T], model: str,
+                         avec_web: bool = True) -> T:
         import asyncio
         from mistralai import agents
-        agent = agents.Agent(model=model, instructions=system + "\nRéponds UNIQUEMENT en JSON conforme au schéma demandé.")
+        from .agents.tools import outils_web_pour_agents, lier_usage
+        kwargs = {"model": model,
+                  "instructions": system + "\nRéponds UNIQUEMENT en JSON conforme au schéma demandé."}
+        if avec_web:
+            lier_usage(self.usage)
+            kwargs["tools"] = outils_web_pour_agents()
+        agent = agents.Agent(**kwargs)
         result = asyncio.run(agent.run(user + "\n\nRéponds en JSON strict."))
         txt = getattr(result, "text", str(result))
+        u = getattr(result, "usage", None)
+        if u is not None:
+            self.usage.add_tokens(getattr(u, "prompt_tokens", 0) or 0,
+                                  getattr(u, "completion_tokens", 0) or 0)
         return schema.model_validate_json(_extract_json(txt))
 
     def _complete_chat(self, system: str, user: str, schema: type[T], model: str) -> T:

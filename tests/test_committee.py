@@ -43,10 +43,12 @@ def test_rejet_si_score_faible():
 
 def test_probleme_note_0_fait_chuter():
     com = Committee(LLMClient())
-    evals = _evals_complets(5)
-    evals[6] = _eval("probleme_timing", "probleme", 0)  # problème non prouvé
+    evals = _evals_complets(3)
+    evals[7] = _eval("probleme_timing", "probleme", 0)  # problème non prouvé
     v = com.run(_idee(), evals)
-    assert v.score < 4.0 and v.statut != "retenue" or v.score >= 3.5
+    # score = 3*0.85 + 0*0.15 = 2.55 -> à surveiller, jamais retenu avec un 0 sur le problème
+    assert v.score == 2.55
+    assert v.statut == "a_surveiller"
     assert v.notes["probleme"].note == 0
 
 

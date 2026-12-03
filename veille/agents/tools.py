@@ -69,9 +69,11 @@ def lier_usage(usage: "Usage") -> None:
     _USAGE[0] = usage
 
 
-def outils_web_pour_agents():
-    """Retourne les outils décorés pour le harnais mistralai-agents (@agents.tool)."""
+def _definir_outils_agents():
+    """Définit les outils au niveau module (requis par @agents.tool) et les retourne."""
     from mistralai import agents
+
+    global recherche_web_agent, recherche_web_premium_agent, lire_page_agent
 
     @agents.tool
     def recherche_web_agent(query: str) -> str:
@@ -89,3 +91,13 @@ def outils_web_pour_agents():
         return lire_page(url)
 
     return [recherche_web_agent, recherche_web_premium_agent, lire_page_agent]
+
+
+_OUTILS_AGENTS = None
+
+
+def outils_web_pour_agents():
+    global _OUTILS_AGENTS
+    if _OUTILS_AGENTS is None:
+        _OUTILS_AGENTS = _definir_outils_agents()
+    return _OUTILS_AGENTS
