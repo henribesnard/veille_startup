@@ -27,9 +27,10 @@ class FakeEmbeddings:
 
 def _fake_client(monkeypatch):
     from mistralai.client import Mistral
-    monkeypatch.setattr(Mistral, "__init__", lambda self, **kw: None)
-    monkeypatch.setattr(Mistral, "chat", property(lambda self: SimpleNamespace(complete=FakeCompletions().create)))
-    monkeypatch.setattr(Mistral, "embeddings", property(lambda self: FakeEmbeddings()))
+    def fake_init(self, **kw):
+        self.chat = SimpleNamespace(complete=FakeCompletions().create)
+        self.embeddings = FakeEmbeddings()
+    monkeypatch.setattr(Mistral, "__init__", fake_init)
 
 
 def test_chat_path_sans_stub(monkeypatch):
